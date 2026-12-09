@@ -1,5 +1,7 @@
 # PEG — Polypharmacy Pathway Graph
 
+**Live Web App:** **https://peg-2rua.onrender.com** *(free tier — if sleeping, first load takes ~25s)*
+
 **PEG** is an open-source, minimalist black-and-white web app that models **multi-drug, multi-gene, transporter, and kidney clearance bottlenecks** in a single graph — and automatically searches for safer same-class medication swaps.
 
 > **Disclaimer:** Educational and research prototype only. Not for clinical diagnosis, prescribing, or medical advice.
