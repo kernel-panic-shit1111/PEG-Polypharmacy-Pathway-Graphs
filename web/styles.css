@@ -1211,6 +1211,66 @@ button {
   white-space: pre;
 }
 
+.dev-drawer {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: auto;
+}
+
+.dev-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-3);
+  user-select: none;
+}
+
+.dev-summary::-webkit-details-marker {
+  display: none;
+}
+
+.dev-summary::after {
+  content: "▸";
+  font-size: 11px;
+  transition: transform 0.12s ease;
+}
+
+.dev-drawer[open] .dev-summary::after {
+  transform: rotate(90deg);
+}
+
+.dev-summary:hover {
+  color: var(--ink);
+}
+
+.dev-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dev-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.dev-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 /* ---------- VALIDATION VIEW ---------- */
 .validation-wrap {
   max-width: 1380px;
@@ -1393,9 +1453,24 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   font-size: 11px;
   color: var(--ink-3);
   background: var(--bg);
+}
+
+.footer-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.footer-db-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
 }
 
 .pd-source {

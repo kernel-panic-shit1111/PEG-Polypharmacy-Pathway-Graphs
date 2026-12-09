@@ -58,10 +58,6 @@
     <div class="topbar-right">
       <button class="ghost-btn mono" type="button" id="shareBtn" title="Copy shareable scenario link">Share</button>
       <button class="ghost-btn mono hide-xs" type="button" id="printBtn" title="Print or save PDF report">Print</button>
-      <button class="ghost-btn mono" type="button" id="neo4jStatusBtn" title="Configure Neo4j connection">
-        <span class="status-dot" id="neo4jDot" aria-hidden="true"></span>
-        <span id="neo4jLabel">Local Graph</span>
-      </button>
       <button class="ghost-btn mono" type="button" id="themeToggle" title="Invert Black / White theme" aria-label="Invert Black and White theme">
         B / W
       </button>
@@ -241,10 +237,7 @@
     <div class="graph-view-layout">
       <div class="graph-main">
         <div class="panel-head">
-          <div class="graph-title-group">
-            <h2>Interaction Graph</h2>
-            <span class="muted mono" id="graphBackendTag">sqlite (peg.db)</span>
-          </div>
+          <h2>Interaction Graph</h2>
           <div class="panel-controls">
             <label class="toggle-chip">
               <input type="checkbox" id="fullShowOther" />
@@ -254,8 +247,6 @@
               <input type="checkbox" id="fullShowSwaps" checked />
               <span>Swaps</span>
             </label>
-            <button class="link-btn mono" type="button" id="copyCypherBtn">Copy Cypher</button>
-            <a class="link-btn mono" href="/api/cypher/seed" download="seed.cypher">seed.cypher ↓</a>
           </div>
         </div>
         <div class="empty-state graph-empty hidden" id="graphEmptyState">
@@ -277,10 +268,19 @@
           <h3>Bottlenecks</h3>
           <div id="graphBottleneckList" class="inspector-body"></div>
         </div>
-        <div class="inspector-section">
-          <h3>Cypher Query</h3>
-          <pre class="code-box mono" id="cypherPreview"></pre>
-        </div>
+        <details class="dev-drawer">
+          <summary class="dev-summary">Developer · Neo4j / Cypher</summary>
+          <div class="dev-body">
+            <div class="dev-actions">
+              <span class="muted mono" id="graphBackendTag">sqlite (peg.db)</span>
+              <div class="dev-links">
+                <button class="link-btn mono" type="button" id="copyCypherBtn">Copy Cypher</button>
+                <a class="link-btn mono" href="/api/cypher/seed" download="seed.cypher">seed.cypher ↓</a>
+              </div>
+            </div>
+            <pre class="code-box mono" id="cypherPreview"></pre>
+          </div>
+        </details>
       </aside>
     </div>
   </section>
@@ -405,7 +405,13 @@
   <!-- Minimal Footer -->
   <footer class="footer">
     <span>PEG · Educational &amp; research tool only — not medical advice</span>
-    <span class="mono" id="footerAudit">271 FDA/CPIC drugs · 33 CPIC diplotypes · 125 transporter edges · 27 PubMed studies</span>
+    <div class="footer-right">
+      <span class="mono" id="footerAudit">271 FDA/CPIC drugs · 33 CPIC diplotypes · 125 transporter edges · 27 PubMed studies</span>
+      <button class="link-btn mono footer-db-btn" type="button" id="neo4jStatusBtn" title="Configure optional Neo4j AuraDB connection">
+        <span class="status-dot" id="neo4jDot" aria-hidden="true"></span>
+        <span id="neo4jLabel">Graph DB</span>
+      </button>
+    </div>
   </footer>
 
   <script type="module" src="/static/app.js"></script>

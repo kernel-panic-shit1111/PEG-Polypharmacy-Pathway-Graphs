@@ -921,7 +921,7 @@ function showUndoToast(text) {
 /* ---------- NEO4J MODAL ---------- */
 function updateNeo4jBadge(connected) {
   $("#neo4jDot").classList.toggle("connected", connected);
-  $("#neo4jLabel").textContent = connected ? "Neo4j Live" : "Local Graph";
+  $("#neo4jLabel").textContent = connected ? "Neo4j Live" : "Graph DB";
 }
 
 function initNeo4jModal() {

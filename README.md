@@ -154,7 +154,7 @@ python3 seed.py --export-cypher   # Regenerate seed.cypher
 python3 -m pytest -v              # Run all 19 unit, clinical, SEO, and API tests
 ```
 
-For live Neo4j AuraDB traversal, set `NEO4J_URI`, `NEO4J_USER`, and `NEO4J_PASSWORD` (see `.env.example`) or connect directly via the **Local Graph** button in the top bar.
+For live Neo4j AuraDB traversal, set `NEO4J_URI`, `NEO4J_USER`, and `NEO4J_PASSWORD` (see `.env.example`) or connect directly via the **Graph DB** link in the footer.
 
 </details>
 
