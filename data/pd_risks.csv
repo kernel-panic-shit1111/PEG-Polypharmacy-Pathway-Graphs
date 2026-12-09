@@ -1,0 +1,53 @@
+drug_id,risk_class,severity,mechanism,source,retrieval_date
+methadone,QT_PROLONGATION,major,Additive hERG/QTc prolongation (torsades de pointes risk),CredibleMeds / FDA Boxed Warning,2026-12-09
+amiodarone,QT_PROLONGATION,major,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+clarithromycin,QT_PROLONGATION,major,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+erythromycin,QT_PROLONGATION,major,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+azithromycin,QT_PROLONGATION,moderate,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+ciprofloxacin,QT_PROLONGATION,moderate,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+levofloxacin,QT_PROLONGATION,moderate,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+escitalopram,QT_PROLONGATION,moderate,Dose-dependent QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+citalopram,QT_PROLONGATION,major,Dose-dependent QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+fluconazole,QT_PROLONGATION,moderate,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+ondansetron,QT_PROLONGATION,moderate,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+haloperidol,QT_PROLONGATION,major,Additive QTc prolongation & torsades risk,CredibleMeds / FDA Boxed Warning,2026-12-09
+quetiapine,QT_PROLONGATION,moderate,Additive QTc prolongation,CredibleMeds / FDA Label,2026-12-09
+warfarin,BLEEDING_RISK,major,Additive major hemorrhage risk,FDA Boxed Warning,2026-12-09
+apixaban,BLEEDING_RISK,major,Additive major hemorrhage risk,FDA Boxed Warning,2026-12-09
+rivaroxaban,BLEEDING_RISK,major,Additive major hemorrhage risk,FDA Boxed Warning,2026-12-09
+dabigatran etexilate,BLEEDING_RISK,major,Additive major bleeding risk,FDA Boxed Warning,2026-12-09
+edoxaban,BLEEDING_RISK,major,Additive major bleeding risk,FDA Boxed Warning,2026-12-09
+clopidogrel,BLEEDING_RISK,major,Additive bleeding risk with anticoagulants/NSAIDs,FDA Label,2026-12-09
+prasugrel,BLEEDING_RISK,major,Additive major bleeding risk,FDA Boxed Warning,2026-12-09
+ticagrelor,BLEEDING_RISK,major,Additive bleeding risk,FDA Boxed Warning,2026-12-09
+ibuprofen,BLEEDING_RISK,moderate,NSAID GI bleeding + antiplatelet/anticoagulant synergy,FDA Boxed Warning,2026-12-09
+naproxen,BLEEDING_RISK,moderate,NSAID GI bleeding + anticoagulant synergy,FDA Boxed Warning,2026-12-09
+celecoxib,BLEEDING_RISK,moderate,NSAID GI bleeding + anticoagulant synergy,FDA Boxed Warning,2026-12-09
+fluoxetine,SEROTONIN_SYNDROME,moderate,Additive serotonergic toxicity risk,FDA Boxed Warning / Label,2026-12-09
+sertraline,SEROTONIN_SYNDROME,moderate,Additive serotonergic toxicity risk,FDA Label,2026-12-09
+paroxetine,SEROTONIN_SYNDROME,moderate,Additive serotonergic toxicity risk,FDA Label,2026-12-09
+escitalopram,SEROTONIN_SYNDROME,moderate,Additive serotonergic toxicity risk,FDA Label,2026-12-09
+citalopram,SEROTONIN_SYNDROME,moderate,Additive serotonergic toxicity risk,FDA Label,2026-12-09
+fluvoxamine,SEROTONIN_SYNDROME,moderate,Additive serotonergic toxicity risk,FDA Label,2026-12-09
+venlafaxine,SEROTONIN_SYNDROME,moderate,SNRI additive serotonergic risk,FDA Label,2026-12-09
+duloxetine,SEROTONIN_SYNDROME,moderate,SNRI additive serotonergic risk,FDA Label,2026-12-09
+amitriptyline,SEROTONIN_SYNDROME,moderate,TCA additive serotonergic risk,FDA Label,2026-12-09
+tramadol,SEROTONIN_SYNDROME,major,Serotonergic opioid + SSRI/SNRI raises serotonin syndrome & seizure risk,FDA Label,2026-12-09
+fentanyl,SEROTONIN_SYNDROME,moderate,Opioid + SSRI/SNRI serotonergic risk,FDA Safety Communication,2026-12-09
+methadone,CNS_DEPRESSION,major,Opioid + benzodiazepine/gabapentinoid respiratory depression,FDA Boxed Warning,2026-12-09
+buprenorphine,CNS_DEPRESSION,major,Opioid + benzodiazepine respiratory depression,FDA Boxed Warning,2026-12-09
+codeine,CNS_DEPRESSION,major,Opioid + benzodiazepine respiratory depression,FDA Boxed Warning,2026-12-09
+tramadol,CNS_DEPRESSION,major,Opioid + benzodiazepine respiratory depression,FDA Boxed Warning,2026-12-09
+oxycodone,CNS_DEPRESSION,major,Opioid + benzodiazepine respiratory depression,FDA Boxed Warning,2026-12-09
+hydrocodone,CNS_DEPRESSION,major,Opioid + benzodiazepine respiratory depression,FDA Boxed Warning,2026-12-09
+morphine,CNS_DEPRESSION,major,Opioid + benzodiazepine respiratory depression,FDA Boxed Warning,2026-12-09
+hydromorphone,CNS_DEPRESSION,major,Opioid + benzodiazepine respiratory depression,FDA Boxed Warning,2026-12-09
+fentanyl,CNS_DEPRESSION,major,Opioid + benzodiazepine fatal respiratory depression,FDA Boxed Warning,2026-12-09
+midazolam,CNS_DEPRESSION,major,Benzodiazepine + opioid respiratory depression,FDA Boxed Warning,2026-12-09
+triazolam,CNS_DEPRESSION,major,Benzodiazepine + opioid respiratory depression,FDA Boxed Warning,2026-12-09
+alprazolam,CNS_DEPRESSION,major,Benzodiazepine + opioid respiratory depression,FDA Boxed Warning,2026-12-09
+clonazepam,CNS_DEPRESSION,major,Benzodiazepine + opioid respiratory depression,FDA Boxed Warning,2026-12-09
+lorazepam,CNS_DEPRESSION,major,Benzodiazepine + opioid respiratory depression,FDA Boxed Warning,2026-12-09
+diazepam,CNS_DEPRESSION,major,Benzodiazepine + opioid respiratory depression,FDA Boxed Warning,2026-12-09
+gabapentin,CNS_DEPRESSION,moderate,Gabapentinoid + opioid/benzo respiratory depression,FDA Safety Communication,2026-12-09
+pregabalin,CNS_DEPRESSION,moderate,Gabapentinoid + opioid/benzo respiratory depression,FDA Safety Communication,2026-12-09

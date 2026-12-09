@@ -1,0 +1,17 @@
+entrypoint = "server.py"
+run = "python3 server.py"
+
+[nix]
+channel = "stable-24_05"
+
+[env]
+HOST = "0.0.0.0"
+PORT = "8000"
+
+[deployment]
+run = ["sh", "-c", "python3 server.py"]
+deploymentTarget = "autoscale"
+
+[[ports]]
+localPort = 8000
+externalPort = 80

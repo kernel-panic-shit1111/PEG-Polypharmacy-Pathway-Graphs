@@ -1,0 +1,10 @@
+transporter_id,name,description,source,retrieval_date
+P-gp,P-glycoprotein (ABCB1),"Intestinal & renal efflux pump (digoxin, dabigatran, apixaban)",FDA Clinical Table,2026-12-09
+OATP1B1,OATP1B1 (SLCO1B1),Hepatic uptake transporter for statins & repaglinide,FDA Clinical Table,2026-12-09
+OATP1B3,OATP1B3 (SLCO1B3),Hepatic uptake transporter for statins & bosentan,FDA Clinical Table,2026-12-09
+BCRP,Breast Cancer Resistance Protein (ABCG2),"Intestinal/hepatic efflux transporter (rosuvastatin, DOACs)",FDA Clinical Table,2026-12-09
+OCT2,Organic Cation Transporter 2 (SLC22A2),Renal tubular cation secretion (metformin),FDA Clinical Table,2026-12-09
+OAT1,Organic Anion Transporter 1 (SLC22A6),Renal tubular anion secretion,FDA Clinical Table,2026-12-09
+OAT3,Organic Anion Transporter 3 (SLC22A8),Renal tubular anion secretion,FDA Clinical Table,2026-12-09
+MATE1,MATE1 (SLC47A1),Renal apical cation efflux (metformin),FDA Clinical Table,2026-12-09
+MATE2-K,MATE2-K (SLC47A2),Renal apical cation efflux,FDA Clinical Table,2026-12-09

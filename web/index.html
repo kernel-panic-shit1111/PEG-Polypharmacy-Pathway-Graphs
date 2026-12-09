@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PEG — Polypharmacy Pathway Graph</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="brand" id="brandReset" title="PEG">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">PEG</span>
+      </button>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Workspace views">
+      <button class="tab active" data-view="analyze" role="tab" aria-selected="true">Analyze</button>
+      <button class="tab" data-view="graph" role="tab" aria-selected="false">Graph</button>
+      <button class="tab" data-view="validation" role="tab" aria-selected="false">Validation</button>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="ghost-btn mono" id="shareBtn" title="Copy shareable scenario link">Share</button>
+      <button class="ghost-btn mono" id="printBtn" title="Print or save PDF report">Print</button>
+      <button class="ghost-btn mono" id="neo4jStatusBtn" title="Configure Neo4j connection">
+        <span class="status-dot" id="neo4jDot"></span>
+        <span id="neo4jLabel">Local Graph</span>
+      </button>
+      <button class="ghost-btn mono" id="themeToggle" title="Invert Black / White theme" aria-label="Invert Black and White theme">
+        B / W
+      </button>
+    </div>
+  </header>
+
+  <!-- Undo Toast -->
+  <div class="toast hidden" id="undoToast" role="status" aria-live="polite">
+    <span id="undoText">Swapped medication</span>
+    <button class="toast-action" id="undoBtn">Undo</button>
+  </div>
+
+  <!-- VIEW 1: ANALYZE -->
+  <main class="view active" id="view-analyze">
+    <div class="workspace">
+      <!-- Left Input Rail -->
+      <aside class="rail">
+        <section class="rail-section">
+          <div class="section-head">
+            <h2>Presets</h2>
+          </div>
+          <div class="preset-grid" id="presetList"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-head">
+            <h2>Medications</h2>
+            <button class="link-btn" id="clearDrugsBtn">Clear</button>
+          </div>
+          <div class="search-wrap">
+            <input
+              type="text"
+              id="drugSearch"
+              class="search-input"
+              placeholder="Generic or brand (Lipitor, Eliquis...)"
+              autocomplete="off"
+              aria-label="Search and add medication by generic or brand name"
+            />
+            <div class="autocomplete hidden" id="drugDropdown" role="listbox"></div>
+          </div>
+          <div class="chip-list" id="selectedDrugs"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-head">
+            <h2>Genotypes</h2>
+            <button class="link-btn hidden" id="resetGenoBtn">Reset</button>
+          </div>
+          <div class="geno-list" id="genotypeList"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-head">
+            <h2>Kidney Function</h2>
+          </div>
+          <div class="geno-row" id="kidneyRow">
+            <label class="geno-label mono" for="kidneySelect">
+              <span class="geno-dot"></span><span>eGFR</span>
+            </label>
+            <select id="kidneySelect" class="geno-select mono"></select>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Live Output -->
+      <section class="canvas">
+        <!-- Empty state -->
+        <div class="empty-state hidden" id="emptyState">
+          <p class="empty-title">No medications selected</p>
+          <p class="empty-sub">Pick a preset or add medications on the left to compute clearance pathways.</p>
+        </div>
+
+        <div id="resultsContainer" class="hidden">
+          <!-- KPI Strip -->
+          <div class="kpi-strip">
+            <div class="kpi-cell">
+              <span class="kpi-label">Peak Exposure</span>
+              <div class="kpi-value-row">
+                <span class="kpi-value mono" id="kpiExposure">1.00×</span>
+                <span class="kpi-sub mono" id="kpiOfat"></span>
+              </div>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Status</span>
+              <div class="kpi-value-row">
+                <span class="badge" id="kpiBadge">SAFE</span>
+              </div>
+            </div>
+            <div class="kpi-cell">
+              <span class="kpi-label">Bottlenecks</span>
+              <div class="kpi-value-row" id="kpiBottlenecks">
+                <span class="muted mono">None</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- PD Safety Guardrail Strip (only visible when overlapping PD risk exists) -->
+          <div class="pd-strip hidden" id="pdStrip"></div>
+
+          <!-- Inline Pathway Graph -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Pathway</h3>
+              <div class="panel-controls">
+                <label class="toggle-chip">
+                  <input type="checkbox" id="inlineShowOther" />
+                  <span>Non-CYP</span>
+                </label>
+                <label class="toggle-chip">
+                  <input type="checkbox" id="inlineShowSwaps" />
+                  <span>Swaps</span>
+                </label>
+                <button class="link-btn mono" id="expandGraphBtn">Expand ↗</button>
+              </div>
+            </div>
+            <div class="graph-stage compact" id="inlineGraphStage"></div>
+            <div class="graph-legend">
+              <span><i class="leg-line solid"></i> Cleared by (fm%)</span>
+              <span><i class="leg-line dashed"></i> Blocks (inhibitor)</span>
+              <span><i class="leg-line dotted"></i> Induces</span>
+              <span><i class="leg-dot filled"></i> Bottleneck enzyme</span>
+            </div>
+          </div>
+
+          <!-- Counterfactual Swaps -->
+          <div class="panel hidden" id="swapsPanel">
+            <div class="panel-head">
+              <h3>Suggested Swaps</h3>
+              <span class="muted mono" id="swapsCount"></span>
+            </div>
+            <div class="swap-list" id="swapList"></div>
+          </div>
+
+          <!-- Drug Breakdowns -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Clearance by Drug</h3>
+              <span class="muted mono" id="drugsSummaryNote"></span>
+            </div>
+            <div class="drug-rows" id="drugRows"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- VIEW 2: FULL GRAPH EXPLORER -->
+  <main class="view" id="view-graph">
+    <div class="graph-view-layout">
+      <div class="graph-main">
+        <div class="panel-head">
+          <div class="graph-title-group">
+            <h3>Interaction Graph</h3>
+            <span class="muted mono" id="graphBackendTag">in-memory</span>
+          </div>
+          <div class="panel-controls">
+            <label class="toggle-chip">
+              <input type="checkbox" id="fullShowOther" />
+              <span>Non-CYP</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="fullShowSwaps" checked />
+              <span>Swaps</span>
+            </label>
+            <button class="link-btn mono" id="copyCypherBtn">Copy Cypher</button>
+            <a class="link-btn mono" href="/api/cypher/seed" download="seed.cypher">seed.cypher ↓</a>
+          </div>
+        </div>
+        <div class="graph-stage full" id="fullGraphStage"></div>
+      </div>
+
+      <aside class="inspector">
+        <div class="inspector-section">
+          <h4>Selection</h4>
+          <div id="nodeInspector" class="inspector-body">
+            <p class="muted">Click any node in the graph to inspect connections and values.</p>
+          </div>
+        </div>
+        <div class="inspector-section">
+          <h4>Bottlenecks</h4>
+          <div id="graphBottleneckList" class="inspector-body"></div>
+        </div>
+        <div class="inspector-section">
+          <h4>Cypher Query</h4>
+          <pre class="code-box mono" id="cypherPreview"></pre>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- VIEW 3: VALIDATION -->
+  <main class="view" id="view-validation">
+    <div class="validation-wrap">
+      <div class="kpi-strip four" id="valKpis">
+        <div class="kpi-cell">
+          <span class="kpi-label">2-Fold Accuracy</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="valAcc">—</span>
+            <span class="kpi-sub mono" id="valAccCount"></span>
+          </div>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Compound Error (MAPE)</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="valCompMape">—</span>
+            <span class="kpi-sub mono" id="valCompOfat"></span>
+          </div>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Overall Error (MAPE)</span>
+          <div class="kpi-value-row">
+            <span class="kpi-value mono" id="valMape">—</span>
+            <span class="kpi-sub mono" id="valOfatMape"></span>
+          </div>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">Data Audit</span>
+          <div class="kpi-value-row">
+            <span class="badge" id="valAuditBadge">PASS</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="val-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Predicted vs Observed AUC</h3>
+            <div class="graph-legend inline">
+              <span><i class="leg-dot filled"></i> PEG</span>
+              <span><i class="leg-dot hollow"></i> Single-factor (OFAT)</span>
+              <span><i class="leg-line dashed"></i> 2-fold band</span>
+            </div>
+          </div>
+          <div class="chart-box" id="scatterChart"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Published Cases</h3>
+            <div class="filter-pills" id="valFilters">
+              <button class="filter-pill active" data-filter="all">All</button>
+              <button class="filter-pill" data-filter="compound">Compound</button>
+              <button class="filter-pill" data-filter="fail">Outliers</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Scenario</th>
+                  <th class="num">Obs</th>
+                  <th class="num">PEG</th>
+                  <th class="num">OFAT</th>
+                  <th>2-Fold</th>
+                </tr>
+              </thead>
+              <tbody id="valTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Neo4j Connection Modal -->
+  <div class="modal-backdrop hidden" id="neo4jModal" role="dialog" aria-modal="true" aria-labelledby="neo4jModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="neo4jModalTitle">Neo4j Connection</h3>
+        <button class="icon-btn" id="closeNeo4jModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">Optional. Leave disconnected to run on the built-in local graph engine.</p>
+        <label class="field">
+          <span>URI</span>
+          <input type="text" id="neo4jUri" placeholder="neo4j+s://xxxx.databases.neo4j.io" />
+        </label>
+        <label class="field">
+          <span>User</span>
+          <input type="text" id="neo4jUser" value="neo4j" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="neo4jPassword" placeholder="••••••••" />
+        </label>
+        <p class="modal-msg mono hidden" id="neo4jMsg"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="ghost-btn" id="disconnectNeo4jBtn">Use Local</button>
+        <button class="solid-btn" id="connectNeo4jBtn">Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Footer -->
+  <footer class="footer">
+    <span>PEG · Educational &amp; research tool only — not medical advice</span>
+    <span class="mono" id="footerAudit">271 drugs · 9 CYPs · 27 PubMed studies</span>
+  </footer>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,475 @@
+drug_id,enzyme_id,fm,fda_substrate_class,source,retrieval_date,status
+abiraterone,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+acyclovir,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+adagrasib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+adefovir,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+alfentanil,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+alfentanil,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+allopurinol,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+alosetron,CYP1A2,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+alosetron,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+alprazolam,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+alprazolam,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+amiodarone,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+amitriptyline,CYP2C19,0.45,,CPIC TCA Guideline / DailyMed,2026-12-09,fda-label-extracted
+amitriptyline,CYP2D6,0.4,,CPIC TCA Guideline / DailyMed,2026-12-09,fda-label-extracted
+amitriptyline,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+amlodipine,CYP3A4,0.75,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+amlodipine,Other,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+apalutamide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+apixaban,CYP3A4,0.5,,DailyMed FDA Label (CYP3A4 + P-gp/BCRP),2026-12-09,fda-label-extracted
+apixaban,Other,0.5,,DailyMed FDA Label (Renal 27% + Biliary),2026-12-09,fda-label-extracted
+aprepitant,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+aprepitant,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+aripiprazole,CYP2D6,0.45,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+aripiprazole,CYP3A4,0.45,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+aripiprazole,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+armodafinil,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+atenolol,Other,1.0,,DailyMed FDA Label (Renal excretion unchanged),2026-12-09,fda-label-extracted
+atomoxetine,CYP2D6,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+atomoxetine,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+atorvastatin,CYP3A4,0.7,Moderate Sensitive,FDA Clinical CYP Table / DailyMed,2026-12-09,fda-label-extracted
+atorvastatin,Other,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+avanafil,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+avanafil,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+azithromycin,Other,1.0,,"DailyMed FDA Label (Biliary unchanged, non-CYP)",2026-12-09,fda-label-extracted
+baricitinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+belumosudil,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+bisoprolol,CYP3A4,0.45,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+bisoprolol,Other,0.55,,DailyMed FDA Label (50% Renal unchanged),2026-12-09,fda-label-extracted
+bosentan,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+brigatinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+brigatinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+budesonide,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+budesonide,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+bumetanide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+buprenorphine,CYP3A4,0.65,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+buprenorphine,CYP2C8,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+buprenorphine,Other,0.25,,DailyMed FDA Label (UGT),2026-12-09,fda-label-extracted
+bupropion,CYP2B6,0.7,Sensitive,FDA Clinical CYP Table (Sensitive 2B6),2026-12-09,fda-label-extracted
+bupropion,Other,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+buspirone,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+buspirone,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+caffeine,CYP1A2,0.85,Sensitive,FDA Index CYP Table (Sensitive 1A2),2026-12-09,fda-label-extracted
+caffeine,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+capmatinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+carbamazepine,CYP3A4,0.6,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+carbamazepine,CYP2C8,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+carbamazepine,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+carvedilol,CYP2D6,0.55,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+carvedilol,CYP2C9,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+carvedilol,Other,0.2,,DailyMed FDA Label (UGT),2026-12-09,fda-label-extracted
+cefaclor,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+ceftizoxime,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+celecoxib,CYP2C9,0.75,Sensitive,CPIC NSAID Guideline / DailyMed,2026-12-09,fda-label-extracted
+celecoxib,CYP3A4,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+celecoxib,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+cenobamate,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+ceritinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+chlorzoxazone,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+cilostazol,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+cimetidine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+cinacalcet,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+ciprofloxacin,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+citalopram,CYP2C19,0.4,,CPIC SSRI Guideline / DailyMed,2026-12-09,fda-label-extracted
+citalopram,CYP3A4,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+citalopram,CYP2D6,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+citalopram,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+clarithromycin,CYP3A4,0.6,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+clarithromycin,Other,0.4,,DailyMed FDA Label (Renal),2026-12-09,fda-label-extracted
+clobazam,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+clonazepam,CYP3A4,0.75,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+clonazepam,Other,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+clopidogrel,CYP2C19,0.5,,CPIC Clopidogrel Guideline / DailyMed,2026-12-09,fda-label-extracted
+clopidogrel,CYP3A4,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+clopidogrel,CYP2B6,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+clopidogrel,Other,0.15,,DailyMed FDA Label (CES1),2026-12-09,fda-label-extracted
+clotrimazole,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+clozapine,CYP1A2,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+clozapine,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+cobicistat,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+codeine,CYP2D6,0.2,,CPIC Opioid Guideline / DailyMed,2026-12-09,fda-label-extracted
+codeine,CYP3A4,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+codeine,Other,0.7,,DailyMed FDA Label (UGT2B7),2026-12-09,fda-label-extracted
+colchicine,CYP3A4,0.65,Moderate Sensitive,DailyMed FDA Boxed Warning Label (CYP3A4 + P-gp),2026-12-09,fda-label-extracted
+colchicine,Other,0.35,,DailyMed FDA Label (Renal 25%),2026-12-09,fda-label-extracted
+conivaptan,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+conivaptan,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+crizotinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+cyclosporine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+dabigatran etexilate,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+dabrafenib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+danicopan,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+darifenacin,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+darifenacin,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+darolutamide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+darunavir,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+darunavir,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+dasatinib,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+dasatinib,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+deferasirox,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+desipramine,CYP2D6,0.85,Sensitive,FDA Index CYP Table (Sensitive 2D6),2026-12-09,fda-label-extracted
+desipramine,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+desloratadine,CYP2C8,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+desloratadine,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+dextromethorphan,CYP2D6,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+dextromethorphan,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+diazepam,CYP2C19,0.45,Moderate Sensitive,DailyMed FDA Label,2026-12-09,fda-label-extracted
+diazepam,CYP3A4,0.4,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+diazepam,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+digoxin,Other,1.0,,DailyMed FDA Label (Renal + P-gp),2026-12-09,fda-label-extracted
+diltiazem,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+diosmin,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+disulfiram,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+docetaxel,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+dolutegravir,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+doxycycline,Other,1.0,,DailyMed FDA Label (Non-CYP fecal/renal),2026-12-09,fda-label-extracted
+dronedarone,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+dronedarone,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+duloxetine,CYP1A2,0.6,Sensitive,DailyMed FDA Label,2026-12-09,fda-label-extracted
+duloxetine,CYP2D6,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+duloxetine,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+edoxaban,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+efavirenz,CYP2B6,0.75,Moderate Sensitive,CPIC Efavirenz Guideline / DailyMed,2026-12-09,fda-label-extracted
+efavirenz,CYP3A4,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+efavirenz,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+elagolix,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+eletriptan,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+eletriptan,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+eliglustat,CYP2D6,0.4,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+eliglustat,CYP3A4,0.4,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+eliglustat,Other,0.2,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+eltrombopag,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+entrectinib,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+entrectinib,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+enzalutamide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+eplerenone,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+eplerenone,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+erythromycin,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+escitalopram,CYP2C19,0.4,,CPIC SSRI Guideline / DailyMed,2026-12-09,fda-label-extracted
+escitalopram,CYP3A4,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+escitalopram,CYP2D6,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+escitalopram,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+esomeprazole,CYP2C19,0.7,,CPIC PPI Guideline / DailyMed,2026-12-09,fda-label-extracted
+esomeprazole,CYP3A4,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+esomeprazole,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+etravirine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+everolimus,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+everolimus,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+famotidine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+febuxostat,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+felbamate,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+felodipine,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+felodipine,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+fentanyl,CYP3A4,0.85,,DailyMed FDA Boxed Warning Label,2026-12-09,fda-label-extracted
+fentanyl,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fexofenadine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+fezolinetant,CYP1A2,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+fezolinetant,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+fluconazole,CYP2C9,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluconazole,CYP3A4,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluconazole,Other,0.8,,DailyMed FDA Label (Renal),2026-12-09,fda-label-extracted
+fluoxetine,CYP2D6,0.5,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluoxetine,CYP2C9,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluoxetine,CYP3A4,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluoxetine,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluvastatin,CYP2C9,0.75,,CPIC Statin Guideline / DailyMed,2026-12-09,fda-label-extracted
+fluvastatin,Other,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluvoxamine,CYP2D6,0.45,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluvoxamine,CYP1A2,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fluvoxamine,Other,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+fosaprepitant,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+fostamatinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+fostamatinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+furosemide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+gabapentin,Other,1.0,,"DailyMed FDA Label (Renal unchanged, non-CYP)",2026-12-09,fda-label-extracted
+gemfibrozil,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+glimepiride,CYP2C9,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+glimepiride,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+glipizide,CYP2C9,0.75,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+glipizide,Other,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+glyburide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+haloperidol,CYP3A4,0.45,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+haloperidol,CYP2D6,0.35,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+haloperidol,Other,0.2,,DailyMed FDA Label (UGT),2026-12-09,fda-label-extracted
+hydrocodone,CYP2D6,0.35,,CPIC Opioid Guideline / DailyMed,2026-12-09,fda-label-extracted
+hydrocodone,CYP3A4,0.45,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+hydrocodone,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+hydromorphone,Other,1.0,,"DailyMed FDA Label (UGT2B7 glucuronidation, non-CYP)",2026-12-09,fda-label-extracted
+ibrutinib,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+ibrutinib,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+ibuprofen,CYP2C9,0.65,,CPIC NSAID Guideline / DailyMed,2026-12-09,fda-label-extracted
+ibuprofen,Other,0.35,,DailyMed FDA Label (UGT),2026-12-09,fda-label-extracted
+idelalisib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+imatinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+imipramine,CYP2D6,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+imipramine,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+indinavir,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+indinavir,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+irbesartan,CYP2C9,0.7,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+irbesartan,Other,0.3,,DailyMed FDA Label (UGT),2026-12-09,fda-label-extracted
+isavuconazole,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+isavuconazole,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+istradefylline,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+itraconazole,CYP3A4,0.8,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+itraconazole,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+ivabradine,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+ivabradine,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+ivacaftor,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+ivosidenib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+ketoconazole,CYP3A4,0.7,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+ketoconazole,Other,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+labetalol,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+lansoprazole,CYP2C19,0.7,Moderate Sensitive,FDA Clinical CYP Table / CPIC,2026-12-09,fda-label-extracted
+lansoprazole,CYP3A4,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+lansoprazole,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+lapatinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+larotrectinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+larotrectinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+lazertinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+lemborexant,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+lemborexant,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+leniolisib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+leniolisib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+levofloxacin,Other,1.0,,"DailyMed FDA Label (Renal unchanged, non-CYP)",2026-12-09,fda-label-extracted
+lisinopril,Other,1.0,,"DailyMed FDA Label (100% Renal unchanged, non-CYP)",2026-12-09,fda-label-extracted
+lomitapide,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+lomitapide,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+loperamide,CYP2C8,0.4,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+loperamide,CYP3A4,0.4,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+loperamide,Other,0.2,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+lorazepam,Other,1.0,,"DailyMed FDA Label (UGT glucuronidation, non-CYP)",2026-12-09,fda-label-extracted
+lorcaserin,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+lorlatinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+losartan,CYP2C9,0.65,,DailyMed FDA Label (E-3174 activation),2026-12-09,fda-label-extracted
+losartan,CYP3A4,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+losartan,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+lovastatin,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+lovastatin,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+lurasidone,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+lurasidone,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+maraviroc,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+maraviroc,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+melatonin,CYP1A2,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+melatonin,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+metformin,Other,1.0,,DailyMed FDA Label (Renal OCT2/MATE1 unchanged),2026-12-09,fda-label-extracted
+methadone,CYP2B6,0.4,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+methadone,CYP2C19,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+methadone,CYP3A4,0.18,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+methadone,Other,0.12,,DailyMed FDA Label (Renal/fecal),2026-12-09,fda-label-extracted
+methotrexate,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+methoxsalen,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+metoprolol,CYP2D6,0.75,Moderate Sensitive,FDA Clinical CYP Table / DailyMed,2026-12-09,fda-label-extracted
+metoprolol,CYP3A4,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+metoprolol,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+mexiletine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+miconazole,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+midazolam,CYP3A4,0.9,Sensitive,FDA Clinical CYP Table (Sensitive 3A),2026-12-09,fda-label-extracted
+midazolam,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+mirabegron,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+mitotane,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+mobocertinib,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+mobocertinib,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+modafinil,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+momelotinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+montelukast,CYP2C8,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+montelukast,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+morphine,Other,1.0,,"DailyMed FDA Label (UGT2B7 glucuronidation, non-CYP)",2026-12-09,fda-label-extracted
+naloxegol,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+naloxegol,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+naproxen,CYP2C9,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+naproxen,CYP1A2,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+naproxen,Other,0.6,,DailyMed FDA Label (UGT glucuronidation),2026-12-09,fda-label-extracted
+nebivolol,CYP2D6,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+nebivolol,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+nefazodone,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+nelfinavir,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+nevirapine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+nisoldipine,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+nisoldipine,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+nortriptyline,CYP2D6,0.75,Moderate Sensitive,CPIC TCA Guideline / DailyMed,2026-12-09,fda-label-extracted
+nortriptyline,Other,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+omeprazole,CYP2C19,0.75,Sensitive,FDA Clinical CYP Table / CPIC,2026-12-09,fda-label-extracted
+omeprazole,CYP3A4,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+omeprazole,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+ondansetron,CYP3A4,0.45,,CPIC Ondansetron Guideline / DailyMed,2026-12-09,fda-label-extracted
+ondansetron,CYP2D6,0.3,,CPIC Ondansetron Guideline,2026-12-09,fda-label-extracted
+ondansetron,CYP1A2,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+ondansetron,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+oral contraceptives,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+oseltamivir carboxylate,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+oteseconazole,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+oxycodone,CYP3A4,0.55,,DailyMed FDA Label (Noroxycodone),2026-12-09,fda-label-extracted
+oxycodone,CYP2D6,0.25,,DailyMed FDA Label (Oxymorphone),2026-12-09,fda-label-extracted
+oxycodone,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+paclitaxel,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+pantoprazole,CYP2C19,0.6,,CPIC PPI Guideline / DailyMed,2026-12-09,fda-label-extracted
+pantoprazole,CYP3A4,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+pantoprazole,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+paroxetine,CYP2D6,0.7,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+paroxetine,CYP3A4,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+paroxetine,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+peginterferon alpha-2a,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+penicillin g,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+perphenazine,CYP2D6,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+perphenazine,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+pexidartinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+phenobarbital,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+phenytoin,CYP2C9,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+phenytoin,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+pimozide,CYP2D6,0.4,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+pimozide,CYP3A4,0.4,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+pimozide,Other,0.2,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+pioglitazone,CYP2C8,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+pioglitazone,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+piperine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+pirfenidone,CYP1A2,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+pirfenidone,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+pirtobrutinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+pitavastatin,CYP2C9,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+pitavastatin,Other,0.9,,DailyMed FDA Label (Lactonization/UGT),2026-12-09,fda-label-extracted
+posaconazole,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+pralsetinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+pralsetinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+prasugrel,CYP3A4,0.45,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+prasugrel,CYP2B6,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+prasugrel,CYP2C9,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+prasugrel,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+pravastatin,Other,1.0,,DailyMed FDA Label (Non-CYP clearance),2026-12-09,fda-label-extracted
+pregabalin,Other,1.0,,"DailyMed FDA Label (Renal unchanged, non-CYP)",2026-12-09,fda-label-extracted
+primidone,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+probenecid,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+propafenone,CYP2D6,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+propafenone,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+propranolol,CYP2D6,0.45,Moderate Sensitive,DailyMed FDA Label,2026-12-09,fda-label-extracted
+propranolol,CYP1A2,0.35,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+propranolol,Other,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+pyrimethamine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+quetiapine,CYP3A4,0.85,Sensitive,DailyMed FDA Label,2026-12-09,fda-label-extracted
+quetiapine,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+quinidine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+r-venlafaxine,CYP2D6,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+r-venlafaxine,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+rabeprazole,CYP2C19,0.15,Moderate Sensitive,CPIC PPI Guideline / DailyMed,2026-12-09,fda-label-extracted
+rabeprazole,CYP3A4,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+rabeprazole,Other,0.75,,DailyMed FDA Label (Non-enzymatic thioether),2026-12-09,fda-label-extracted
+ramelteon,CYP1A2,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+ramelteon,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+ranitidine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+ranolazine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+repaglinide,CYP2C8,0.65,Sensitive,FDA Index CYP Table (Sensitive 2C8),2026-12-09,fda-label-extracted
+repaglinide,CYP3A4,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+repaglinide,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+repotrectinib,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+repotrectinib,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+resmetirom,CYP2C8,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+resmetirom,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+rifampin,CYP3A4,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+rifampin,Other,0.85,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+rilpivirine,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+rilpivirine,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+risperidone,CYP2D6,0.7,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+risperidone,CYP3A4,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+risperidone,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+ritonavir,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+rivaroxaban,CYP3A4,0.5,Moderate Sensitive,DailyMed FDA Label (CYP3A4 + P-gp/BCRP),2026-12-09,fda-label-extracted
+rivaroxaban,Other,0.5,,DailyMed FDA Label (Renal 35% + Hydrolysis),2026-12-09,fda-label-extracted
+rolapitant,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+rosiglitazone,CYP2C8,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+rosiglitazone,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+rosuvastatin,CYP2C9,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+rosuvastatin,Other,0.9,,DailyMed FDA Label (OATP1B1/BCRP/Renal),2026-12-09,fda-label-extracted
+rufinamide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+s-mephenytoin,CYP2C19,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+s-mephenytoin,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+s-venlafaxine,CYP2D6,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+s-venlafaxine,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+saquinavir,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+saquinavir,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+selexipag,CYP2C8,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+selexipag,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+selpercatinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+selpercatinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+sertraline,CYP2B6,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+sertraline,CYP2C19,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+sertraline,CYP3A4,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+sertraline,Other,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+sevabertinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+sevabertinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+sildenafil,CYP3A4,0.75,Sensitive,DailyMed FDA Label,2026-12-09,fda-label-extracted
+sildenafil,CYP2C9,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+sildenafil,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+simvastatin,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive 3A),2026-12-09,fda-label-extracted
+simvastatin,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+sirolimus,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+sirolimus,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+sotorasib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+st. john’s wort,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+sulfasalazine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+tacrolimus,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+tacrolimus,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tadalafil,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+tadalafil,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+taletrectinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+taletrectinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tamoxifen,CYP2D6,0.65,,CPIC Tamoxifen Guideline / DailyMed (Endoxifen),2026-12-09,fda-label-extracted
+tamoxifen,CYP3A4,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+tamoxifen,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+tamsulosin,CYP3A4,0.5,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+tamsulosin,CYP2D6,0.4,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+tamsulosin,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+tasimelteon,CYP1A2,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+tasimelteon,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tazemetostat,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+tazemetostat,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+telithromycin,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+tenofovir,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+terbinafine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+teriflunomide,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+theophylline,CYP1A2,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+theophylline,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+ticagrelor,CYP3A4,0.75,Sensitive,DailyMed FDA Label,2026-12-09,fda-label-extracted
+ticagrelor,Other,0.25,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+ticlopidine,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+tipranavir,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+tipranavir,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tizanidine,CYP1A2,0.9,Sensitive,FDA Index CYP Table (Sensitive 1A2),2026-12-09,fda-label-extracted
+tizanidine,Other,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+tolbutamide,CYP2C9,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+tolbutamide,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tolterodine,CYP2D6,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+tolterodine,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tolvaptan,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+tolvaptan,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tramadol,CYP2D6,0.4,Moderate Sensitive,CPIC Opioid Guideline / DailyMed,2026-12-09,fda-label-extracted
+tramadol,CYP3A4,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+tramadol,Other,0.3,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+triazolam,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+triazolam,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+trimethoprim,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+trimipramine,CYP2D6,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+trimipramine,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+tucatinib,CYP2C8,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+tucatinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+vadadustat,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+valsartan,Other,1.0,,DailyMed FDA Label (Non-CYP biliary/renal),2026-12-09,fda-label-extracted
+vandetanib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+vardenafil,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+vardenafil,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+vemurafenib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+venetoclax,CYP3A4,0.85,Sensitive,FDA Clinical CYP Table (Sensitive Substrate),2026-12-09,fda-substrate-default
+venetoclax,Other,0.15,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+venlafaxine,CYP2D6,0.65,,CPIC SSRI/SNRI Guideline / DailyMed,2026-12-09,fda-label-extracted
+venlafaxine,CYP3A4,0.2,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+venlafaxine,Other,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+verapamil,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+voriconazole,CYP2C19,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+voriconazole,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+warfarin,CYP2C9,0.7,Moderate Sensitive,CPIC Warfarin Guideline / DailyMed,2026-12-09,fda-label-extracted
+warfarin,CYP3A4,0.15,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+warfarin,CYP1A2,0.1,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+warfarin,Other,0.05,,DailyMed FDA Label,2026-12-09,fda-label-extracted
+zanubrutinib,CYP3A4,0.65,Moderate Sensitive,FDA Clinical CYP Table (Moderate Sensitive Substrate),2026-12-09,fda-substrate-default
+zanubrutinib,Other,0.35,,Residual non-CYP fraction,2026-12-09,fda-substrate-default
+zileuton,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
+zongertinib,Other,1.0,,No FDA CYP substrate classification,2026-12-09,unclassified-default
