@@ -1,127 +1,173 @@
 # PEG — Polypharmacy Pathway Graph
 
-**Live Web App:** **https://peg-2rua.onrender.com** *(free tier — if sleeping, first load takes ~25s)*
+<p align="center">
+  <a href="https://peg-2rua.onrender.com">
+    <img src="web/og-image.png" alt="PEG Polypharmacy Pathway Graph preview" width="100%" />
+  </a>
+</p>
 
-**PEG** is an open-source, minimalist black-and-white web app that models **multi-drug, multi-gene, transporter, and kidney clearance bottlenecks** in a single graph — and automatically searches for safer same-class medication swaps.
+<p align="center">
+  <strong><a href="https://peg-2rua.onrender.com">Launch Live App ↗</a></strong>
+  &nbsp;·&nbsp;
+  <a href="https://peg-2rua.onrender.com/api/health">API Health</a>
+  &nbsp;·&nbsp;
+  <a href="#try-a-live-scenario">Interactive Scenarios</a>
+  &nbsp;·&nbsp;
+  <a href="#hit-the-live-api-from-your-terminal">Live API</a>
+</p>
 
-> **Disclaimer:** Educational and research prototype only. Not for clinical diagnosis, prescribing, or medical advice.
+Most drug-interaction checkers test pairs (`Drug A + Drug B`) in isolation. Real patients stack multiple drugs, slow metabolizer genes, transporter inhibitors, and reduced kidney function at the same time — collapsing clearance pathways that look fine one factor at a time.
 
----
+**PEG** models hepatic CYPs, gut first-pass ($F_g$), FDA drug transporters, CPIC genotypes, and renal clearance (`eGFR`) on one black-and-white graph, then searches same-class medication swaps that actually open the bottleneck.
 
-## Key Capabilities
-
-| Feature | What It Does |
-| :--- | :--- |
-| **Multi-Factor Clearance Engine** | Combines hepatic CYP inhibition, enzyme induction, CPIC genetic activity scores, gut-wall first-pass ($F_g$), and renal (`eGFR`) function simultaneously. |
-| **FDA Drug Transporters** | Models `P-gp`, `OATP1B1`, `OATP1B3`, `BCRP`, `OCT2`, `OAT1/3`, and `MATE` bottlenecks directly from official FDA tables. |
-| **Prodrug Directionality** | Flags reduced active-metabolite yield (e.g., Codeine → Morphine, Clopidogrel → active thiol, Tamoxifen → Endoxifen) instead of only parent-drug accumulation. |
-| **Pharmacodynamic Guardrails** | Flags additive **QT Prolongation**, **Bleeding Risk**, **Serotonin Syndrome**, and **CNS / Respiratory Depression** across active regimens and swap candidates. |
-| **Counterfactual Swap Search** | Tests same-ATC-class alternatives, re-simulates the entire regimen, blocks unsafe renal swaps in CKD, and applies changes in one click with Undo. |
-| **Brand & Generic Search** | Search **271 drugs** by generic or **98 common brand names** (e.g., *Lipitor, Eliquis, Nexium, Prozac, Plavix*). |
-| **Interactive Graph & Neo4j** | Pure black-and-white interactive pathway graph (`B / W` invert mode), shareable URL links, printable monochrome reports, and optional live **Neo4j AuraDB** sync. |
-
----
-
-## Authoritative Data Sources (`data/peg.db`)
-
-All reference records are reproducibly ingested via `python3 ingest.py` with raw API responses archived in `data/raw/`.
-
-| Source | Official Endpoint / Origin | Records Ingested |
-| :--- | :--- | :--- |
-| **CPIC API** | `api.cpicpgx.org/v1` | **33 CYP diplotypes** (`CYP2B6`, `CYP2C19`, `CYP2C9`, `CYP2D6`, `CYP3A5`), official ATC, RxNorm & ClinPGx IDs |
-| **U.S. FDA Clinical Tables** | `fda.gov` CYP & Transporter Examples | **271 drugs**, **114 CYP inhibitions**, **53 CYP inductions**, **125 transporter interactions** |
-| **NIH DailyMed API** | `dailymed.nlm.nih.gov` | **96 official FDA SPL label links** (`DailyMed Label ↗`) |
-| **NCBI PubMed E-utilities** | `eutils.ncbi.nlm.nih.gov` | **27 live-verified human PK validation studies** with clickable PMIDs |
+> **Not medical advice.** Research & educational tool built from public FDA, CPIC, DailyMed, and PubMed datasets.
 
 ---
 
-## Clinical Validation Summary
+## Try a Live Scenario
 
-Benchmarked against **27 published human PK studies** (live-verified PMIDs) vs. a standard One-Factor-At-A-Time (**OFAT**) pairwise baseline:
+Click any row to open that exact patient regimen preloaded in the live app *(Render free tier sleeps when idle — first cold load takes ~25s)*:
 
-| Metric | PEG (Multi-Factor Graph) | OFAT Baseline (Single-Factor) |
-| :--- | :---: | :---: |
-| **Within 2-Fold Accuracy (`0.5× – 2.0×`)** | **85.2%** (23 / 27) | 85.2% (23 / 27) |
-| **Compound Drug + Gene Error (MAPE)** | **35.5%** | 45.2% |
-| **Overall Error (MAPE)** | **38.8%** | 39.8% |
+| Regimen & Patient State | What Breaks | PEG Output | Open |
+| :--- | :--- | :---: | :---: |
+| **Methadone + Fluoxetine + Clarithromycin** (`CYP2B6 *6/*6`) | 3-way drug + gene clearance collapse + additive QT risk | **`2.72×` CRITICAL** | [Run Live ↗](https://peg-2rua.onrender.com/#drugs=methadone,fluoxetine,clarithromycin&CYP2B6=*6/*6) |
+| **Colchicine + Clarithromycin** | Dual `CYP3A4` + `P-gp` transporter blockade | **`4.10×` CRITICAL** | [Run Live ↗](https://peg-2rua.onrender.com/#drugs=colchicine,clarithromycin) |
+| **Tamoxifen + Paroxetine** | `CYP2D6` blocked → active **Endoxifen** fails to form | **CRITICAL Prodrug** | [Run Live ↗](https://peg-2rua.onrender.com/#drugs=tamoxifen,paroxetine) |
+| **Simvastatin + Rifampin** | Strong `CYP3A4` induction wipes out parent exposure | **`0.10×` CRITICAL** | [Run Live ↗](https://peg-2rua.onrender.com/#drugs=simvastatin,rifampin) |
+| **Atenolol** (`Severe CKD · eGFR < 30`) | 95% renal clearance blocked — flags non-renal beta-blocker swap | **`3.48×` CRITICAL** | [Run Live ↗](https://peg-2rua.onrender.com/#drugs=atenolol&kidney=severe) |
 
 ---
 
-## How to Run & Access on Your Device
+## How the Graph Works
 
-### 1. Laptop / Desktop (macOS, Linux, Windows)
+```mermaid
+flowchart LR
+    classDef drug fill:#ffffff,stroke:#000000,stroke-width:1.5px,color:#000000
+    classDef crit fill:#000000,stroke:#000000,stroke-width:2px,color:#ffffff
+    classDef enz fill:#f5f5f5,stroke:#000000,stroke-width:1.5px,color:#000000
+    classDef swap fill:#ffffff,stroke:#000000,stroke-dasharray:4 3,color:#000000
 
-**Prerequisites:** Python 3.10+
+    M["Methadone\n2.72× CRITICAL"]:::crit
+    F["Fluoxetine"]:::drug
+    C["Clarithromycin"]:::drug
+    G["CYP2B6 *6/*6\n0.5× activity"]:::enz
+
+    E1(("CYP2B6\nBLOCKED")):::crit
+    E2(("CYP2C19\nBLOCKED")):::crit
+    E3(("CYP3A4\nBLOCKED")):::crit
+
+    S["Swap Candidate\nSame ATC class"]:::swap
+
+    M -->|"40% fm"| E1
+    M -->|"20% fm"| E2
+    M -->|"25% fm"| E3
+    G -.->|"genetic drop"| E1
+    F -.->|"Strong block"| E2
+    C -.->|"Strong block"| E3
+    S -.->|"re-simulate full graph"| M
+```
+
+Every analysis evaluates the **whole regimen simultaneously** (`hepatic CYP` + `gut Fg` + `P-gp / OATP1B1 / OATP1B3 / BCRP / OCT2 / OAT1-3 / MATE` + `eGFR` + `prodrug activation` + `QT / bleeding / serotonin / CNS guardrails`) and scores counterfactual same-ATC-class replacements against the same patient state.
+
+---
+
+## Hit the Live API from Your Terminal
+
+No setup needed — paste this directly into your shell to query the deployed engine:
 
 ```bash
-# 1. Clone the repository
+curl -s -X POST https://peg-2rua.onrender.com/api/analyze \
+  -H "Content-Type: application/json" \
+  -d '{
+    "drugs": ["methadone", "fluoxetine", "clarithromycin"],
+    "genotypes": {"CYP2B6": "*6/*6"},
+    "kidney_function": "normal"
+  }' | python3 -m json.tool | head -n 40
+```
+
+---
+
+## Data & Clinical Validation
+
+Nothing is hardcoded in the UI. `data/peg.db` is built reproducibly by `ingest.py` from 4 official public APIs, with raw snapshots stored in `data/raw/`:
+
+| Dataset | Official Origin | What's Inside |
+| :--- | :--- | :--- |
+| **Drugs & Interactions** | U.S. FDA Clinical CYP & Transporter Tables | **271 drugs** (82 FDA-label `fm`, 82 FDA substrates, 107 perpetrators/transporters), **114** inhibitions, **53** inductions, **125** transporter edges, **98** brand names |
+| **Pharmacogenomics** | CPIC REST API (`api.cpicpgx.org/v1`) | **33** CYP diplotypes (`CYP2B6`, `CYP2C19`, `CYP2C9`, `CYP2D6`, `CYP3A5`) + ATC/RxNorm/ClinPGx IDs |
+| **FDA Prescribing Labels** | NIH DailyMed SPL API | **96** live `DailyMed Label ↗` links |
+| **Human PK Benchmark** | NCBI PubMed E-utilities | **27** clinical human PK studies with verified PMIDs |
+
+**Benchmark vs. One-Factor-At-A-Time (OFAT) baseline (27 PubMed studies):**
+- **Within 2-fold (`0.5× – 2.0×`):** `85.2%` (`23/27`)
+- **Compound Drug + Gene error (MAPE):** **`35.5%`** vs. `45.2%` OFAT
+- **Overall error (MAPE):** **`38.8%`** vs. `39.8%` OFAT
+
+---
+
+## Expand for Setup, API & Internals
+
+<details>
+<summary><strong>Run locally (Mac / Linux / Windows / Phone on Wi-Fi)</strong></summary>
+
+Requires **Python 3.10+**.
+
+```bash
 git clone https://github.com/kernel-panic-shit1111/PEG-Polypharmacy-Pathway-Graphs.git
 cd PEG-Polypharmacy-Pathway-Graphs
-
-# 2. Install dependencies
 pip install -r requirements.txt
-
-# 3. Start PEG
 python3 server.py
 ```
 
-Open **`http://127.0.0.1:8000`** in any web browser.
+Open `http://127.0.0.1:8000`.
 
-### 2. Access from Phone or Tablet (Same Wi-Fi)
+**Open on your phone (same Wi-Fi):** `server.py` binds to `0.0.0.0:8000`. Grab your computer's LAN IP (`ipconfig getifaddr en0` on macOS, `hostname -I` on Linux, `ipconfig` on Windows) and open `http://<LAN-IP>:8000`.
 
-PEG binds to `0.0.0.0:8000` by default. While `python3 server.py` is running on your computer:
-
-1. Find your computer's local IP address:
-   - **macOS:** `ipconfig getifaddr en0`
-   - **Windows:** `ipconfig` (look for `IPv4 Address`)
-   - **Linux:** `hostname -I`
-2. Open **`http://<YOUR-LOCAL-IP>:8000`** in Safari or Chrome on your phone/tablet.
-
-### 3. Deploy Free Online ($0, No Credit Card)
-
-| Platform | Cost | Setup |
-| :--- | :---: | :--- |
-| **Render (Blueprint — Easiest)** | **$0** | Go to [dashboard.render.com](https://dashboard.render.com) → **New + → Blueprint** → connect `kernel-panic-shit1111/PEG-Polypharmacy-Pathway-Graphs` (`render.yaml` auto-configures the Free tier). |
-| **Hugging Face Spaces (Stays awake 48h)** | **$0** | Go to [huggingface.co/new-space](https://huggingface.co/new-space) → **SDK: Docker (Blank)** → push/mirror this repo (`Dockerfile` uses port `7860` automatically). |
-| **Docker (Self-Hosted)** | **$0** | `docker build -t peg . && docker run -p 7860:7860 peg` |
-
-### 4. Optional: Connect Neo4j AuraDB & Rebuild Data
-
+**Docker:**
 ```bash
-python3 ingest.py                 # Re-fetch live CPIC, FDA, DailyMed & PubMed -> data/peg.db
-python3 seed.py --export-cypher   # Export seed.cypher for Neo4j AuraDB
-python3 -m pytest -v              # Run all 18 automated unit & API tests
+docker build -t peg . && docker run -p 7860:7860 peg
 ```
 
-Set `NEO4J_URI`, `NEO4J_USER`, and `NEO4J_PASSWORD` (see `.env.example`), or connect live using the **Local Graph** button in the top-right corner of the UI.
+</details>
 
----
+<details>
+<summary><strong>REST API routes</strong></summary>
 
-## API Reference
-
-| Method & Route | Description |
+| Route | Purpose |
 | :--- | :--- |
-| `GET /` | Serves the PEG Black & White web application |
-| `GET /api/health` | Service health check and database record counts |
-| `GET /api/metadata` | Drugs (with brand names & DailyMed links), enzymes, CPIC genotypes, presets, and data audit |
-| `POST /api/analyze` | Runs full clearance calculation, PD guardrails, counterfactual swaps, and graph payload |
-| `GET /api/benchmark` | Runs the 27-study PubMed clinical validation benchmark |
-| `POST /api/neo4j/connect` | Connects or disconnects a live Neo4j AuraDB instance |
-| `GET /api/cypher/seed` | Downloads the full Neo4j `seed.cypher` script generated from `data/peg.db` |
+| `GET /` | Monochrome Black & White web app |
+| `GET /api/health` | Health status + live SQLite row counts |
+| `GET /api/metadata` | Drug catalog, brand names, DailyMed links, CPIC genotypes, presets |
+| `POST /api/analyze` | Multi-factor clearance, PD guardrails, swaps, and graph JSON |
+| `GET /api/benchmark` | Runs the 27-study PubMed benchmark live |
+| `POST /api/neo4j/connect` | Attach/detach a live Neo4j AuraDB instance at runtime |
+| `GET /api/cypher/seed` | Download full `seed.cypher` export generated from `peg.db` |
 
----
+</details>
 
-## Project Structure
+<details>
+<summary><strong>Rebuild peg.db from live APIs, run tests, or sync Neo4j AuraDB</strong></summary>
 
-| File / Folder | Purpose |
-| :--- | :--- |
-| `server.py` | Production Starlette + Uvicorn API server (`0.0.0.0:$PORT`, rate limiting, security headers) |
-| `web/` | Pure Black & White frontend (`index.html`, `styles.css`, `app.js`, `graph_viz.js`, `charts.js`) |
-| `model.py` | Hepatic CYP, gut first-pass ($F_g$), transporter, renal (`eGFR`), prodrug, PD, and swap engine |
-| `graph.py` | Hybrid Neo4j AuraDB + SQLite-backed `MultiDiGraph` bottleneck traversal |
-| `db.py` | Unified database abstraction reading `data/peg.db` or live Neo4j |
-| `ingest.py` | Reproducible ETL pipeline fetching CPIC, FDA, DailyMed, and PubMed into `data/peg.db` |
-| `benchmark.py` | 27-study PubMed validation runner vs. OFAT baseline |
-| `seed.py` / `seed.cypher` | Neo4j AuraDB schema & batch `UNWIND`/`MERGE` loader |
-| `test_model.py` | Automated pytest suite (18 unit, clinical, and API tests) |
-| `data/peg.db` & `data/raw/` | Built SQLite database, synced CSVs, and archived raw API responses |
+```bash
+python3 ingest.py                 # Re-fetch CPIC, FDA, DailyMed & PubMed -> data/peg.db
+python3 seed.py --export-cypher   # Regenerate seed.cypher
+python3 -m pytest -v              # Run all 19 unit, clinical, SEO, and API tests
+```
+
+For live Neo4j AuraDB traversal, set `NEO4J_URI`, `NEO4J_USER`, and `NEO4J_PASSWORD` (see `.env.example`) or connect directly via the **Local Graph** button in the top bar.
+
+</details>
+
+<details>
+<summary><strong>Architecture & files</strong></summary>
+
+- `model.py` — Clearance math (`CYP`, `Fg`, transporters, `eGFR`, prodrug activation, PD guardrails, swap search)
+- `graph.py` — Hybrid Neo4j / SQLite `MultiDiGraph` builder + Cypher generator
+- `db.py` — Data access layer over `data/peg.db`
+- `ingest.py` — Reproducible ETL pipeline from CPIC, FDA, DailyMed, and PubMed
+- `benchmark.py` — 27-study clinical PK validation runner vs. OFAT
+- `server.py` — Starlette + Uvicorn server (rate limiting, security headers, SEO, custom 404)
+- `web/` — Zero-framework vanilla frontend (~90 KB total JS + CSS, 0 third-party bundles)
+- `test_model.py` — 19 automated pytest checks
+
+</details>
