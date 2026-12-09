@@ -15,7 +15,10 @@ function el(tag, attrs = {}, text = null) {
 
 export function renderValidationScatter(container, cases) {
   container.innerHTML = "";
-  if (!cases || !cases.length) return;
+  if (!cases || !cases.length) {
+    container.innerHTML = `<div class="empty-state"><p class="empty-title">No matching studies</p><p class="empty-sub">Switch filters to inspect all published clinical PK cases.</p></div>`;
+    return;
+  }
 
   const width = Math.max(container.clientWidth || 540, 380);
   const height = Math.max(container.clientHeight || 380, 320);
@@ -43,6 +46,8 @@ export function renderValidationScatter(container, cases) {
   const svg = el("svg", {
     viewBox: `0 0 ${width} ${height}`,
     preserveAspectRatio: "xMidYMid meet",
+    role: "img",
+    "aria-label": `Log-log scatter plot of predicted versus observed AUC exposure ratios across ${cases.length} clinical studies`,
   });
 
   // Clip path for plot area
@@ -105,7 +110,7 @@ export function renderValidationScatter(container, cases) {
           "font-size": "10",
           class: "mono",
         },
-        `${t}x`
+        `${t}×`
       )
     );
 
@@ -120,7 +125,7 @@ export function renderValidationScatter(container, cases) {
           "font-size": "10",
           class: "mono",
         },
-        `${t}x`
+        `${t}×`
       )
     );
   });
@@ -304,10 +309,12 @@ export function renderValidationScatter(container, cases) {
 
     pt.addEventListener("mouseenter", () => {
       tipLine1.textContent = `${c.case_id} · ${c.victim_drug}`;
-      tipLine2.textContent = `obs ${c.observed_auc}x | PEG ${c.cypher_predicted}x | OFAT ${c.ofat_predicted}x`;
-      const tx = cx + 12 + 190 > width ? cx - 202 : cx + 12;
+      tipLine2.textContent = `obs ${c.observed_auc}× | PEG ${c.cypher_predicted}× | OFAT ${c.ofat_predicted}×`;
+      const tipW = 200;
+      const rawTx = cx + 12 + tipW > width ? cx - tipW - 8 : cx + 12;
+      const tx = Math.max(margin.left + 4, Math.min(width - tipW - 4, rawTx));
       const ty = cyPeg - 24 < margin.top ? cyPeg + 10 : cyPeg - 24;
-      tipBg.setAttribute("width", "194");
+      tipBg.setAttribute("width", String(tipW));
       tipGroup.setAttribute("transform", `translate(${tx}, ${ty})`);
       tipGroup.style.display = "block";
     });

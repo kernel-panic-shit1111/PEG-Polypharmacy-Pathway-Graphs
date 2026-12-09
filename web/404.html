@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 — Page Not Found | PEG</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script>
+    (function () {
+      var t = localStorage.getItem("peg_theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">PEG</span>
+      </a>
+    </div>
+    <div class="topbar-center"></div>
+    <div class="topbar-right">
+      <a class="ghost-btn mono" href="/">Return to App</a>
+    </div>
+  </header>
+
+  <main class="not-found-wrap">
+    <div class="not-found-card">
+      <p class="mono muted nf-code">ERROR 404</p>
+      <h1>Pathway not found</h1>
+      <p class="muted">The page you requested does not exist or may have moved.</p>
+      <div class="nf-actions">
+        <a class="solid-btn" href="/">Open PEG Analyzer</a>
+        <a class="ghost-btn mono" href="/api/health">API Status</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <span>PEG · Educational &amp; research tool only — not medical advice</span>
+    <span class="mono">HTTP 404</span>
+  </footer>
+</body>
+</html>

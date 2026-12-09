@@ -297,3 +297,43 @@ def test_api_endpoints():
     status, body = _asgi_request("GET", "/api/cypher/seed")
     assert status == 200
     assert b"MERGE (p:Patient" in body
+
+
+def test_seo_assets_and_error_pages():
+    status, body = _asgi_request("GET", "/")
+    assert status == 200
+    assert b'rel="canonical"' in body
+    assert b'property="og:image"' in body
+    assert b'rel="icon"' in body
+
+    status, body = _asgi_request("GET", "/favicon.ico")
+    assert status == 200
+    assert b"<svg" in body
+
+    status, body = _asgi_request("GET", "/robots.txt")
+    assert status == 200
+    assert b"Sitemap:" in body
+
+    status, body = _asgi_request("GET", "/sitemap.xml")
+    assert status == 200
+    assert b"<urlset" in body
+
+    status, body = _asgi_request("GET", "/nonexistent-route")
+    assert status == 404
+    assert b"Pathway not found" in body
+
+    status, body = _asgi_request("GET", "/api/nonexistent")
+    assert status == 404
+    err = json.loads(body)
+    assert "not found" in err["error"].lower()
+
+    # Verify zero leftover console.log/console.error and small static bundle
+    web_dir = Path(__file__).resolve().parent / "web"
+    total_js_css = 0
+    for path in list(web_dir.glob("*.js")) + list(web_dir.glob("*.css")):
+        content = path.read_text(encoding="utf-8")
+        total_js_css += len(content.encode("utf-8"))
+        if path.suffix == ".js":
+            assert "console.log(" not in content
+            assert "console.error(" not in content
+    assert total_js_css < 100_000

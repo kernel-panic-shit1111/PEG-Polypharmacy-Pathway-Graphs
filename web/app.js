@@ -18,10 +18,56 @@ const state = {
   undoStack: null,
   toastTimer: null,
   dropdownFocus: -1,
+  unrecognizedUrlDrugs: [],
+  retryAction: null,
+};
+
+const VIEW_TITLES = {
+  analyze: "PEG — Polypharmacy Pathway Graph",
+  graph: "Interaction Graph — PEG",
+  validation: "Clinical Validation — PEG",
 };
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+/* ---------- ERROR & CLIPBOARD HELPERS ---------- */
+function showError(message, retryFn = null) {
+  state.retryAction = retryFn;
+  $("#errorText").textContent = message;
+  $("#retryBtn").classList.toggle("hidden", !retryFn);
+  $("#errorBanner").classList.remove("hidden");
+}
+
+function clearError() {
+  state.retryAction = null;
+  $("#errorBanner").classList.add("hidden");
+}
+
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fallback below */
+    }
+  }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.className = "sr-only";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
 
 /* ---------- API ---------- */
 async function fetchJSON(url, options = {}) {
@@ -29,26 +75,42 @@ async function fetchJSON(url, options = {}) {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+  if (!res.ok) throw new Error(data.message || data.error || `Request failed (HTTP ${res.status})`);
   return data;
 }
 
 /* ---------- THEME ---------- */
+function syncThemeColor(theme) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#ffffff");
+}
+
 function initTheme() {
   const saved = localStorage.getItem("peg_theme") || "light";
   document.documentElement.setAttribute("data-theme", saved);
+  syncThemeColor(saved);
   $("#themeToggle").addEventListener("click", () => {
     const cur = document.documentElement.getAttribute("data-theme");
     const next = cur === "light" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", next);
     localStorage.setItem("peg_theme", next);
+    syncThemeColor(next);
   });
 }
 
 /* ---------- NAVIGATION ---------- */
 function switchView(viewName) {
   state.activeView = viewName;
+  const title = VIEW_TITLES[viewName] || VIEW_TITLES.analyze;
+  document.title = title;
+  const heading = $("#viewHeading");
+  if (heading) heading.textContent = title;
   $$(".tab").forEach((t) => {
     const isActive = t.dataset.view === viewName;
     t.classList.toggle("active", isActive);
@@ -73,6 +135,7 @@ function renderPresets() {
   container.innerHTML = "";
   state.metadata.presets.forEach((p) => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = `preset-btn${state.activePresetId === p.id ? " active" : ""}`;
     btn.title = p.note;
     btn.innerHTML = `
@@ -81,6 +144,7 @@ function renderPresets() {
     `;
     btn.addEventListener("click", () => {
       state.activePresetId = p.id;
+      state.unrecognizedUrlDrugs = [];
       state.drugs = [...p.drugs];
       state.genotypes = {};
       state.metadata.genes.forEach((g) => {
@@ -154,6 +218,7 @@ function initDrugSearch() {
     if (!state.drugs.includes(drugId)) {
       state.drugs.push(drugId);
       state.activePresetId = null;
+      state.unrecognizedUrlDrugs = [];
       renderPresets();
       renderSelectedDrugs();
       runAnalysis();
@@ -223,6 +288,7 @@ function initDrugSearch() {
   $("#clearDrugsBtn").addEventListener("click", () => {
     state.drugs = [];
     state.activePresetId = null;
+    state.unrecognizedUrlDrugs = [];
     renderPresets();
     renderSelectedDrugs();
     runAnalysis();
@@ -257,7 +323,7 @@ function renderGenotypes() {
       const o = document.createElement("option");
       o.value = opt.diplotype;
       const shortPheno = opt.phenotype.replace(/\s*Metabolizer/i, "").trim();
-      o.textContent = `${opt.diplotype} · ${opt.activity_score}x ${shortPheno}`;
+      o.textContent = `${opt.diplotype} · ${opt.activity_score}× ${shortPheno}`;
       if (opt.diplotype === current) o.selected = true;
       sel.appendChild(o);
     });
@@ -310,10 +376,20 @@ function loadUrlState() {
   const dStr = params.get("drugs");
   if (!dStr) return false;
   const validIds = new Set(state.metadata.drugs.map((d) => d.drug_id));
-  const parsedDrugs = dStr
+  const rawTokens = dStr
     .split(",")
     .map((s) => s.trim().toLowerCase())
-    .filter((s) => validIds.has(s));
+    .filter(Boolean);
+  const parsedDrugs = [];
+  const unknownDrugs = [];
+  rawTokens.forEach((tok) => {
+    if (validIds.has(tok)) {
+      if (!parsedDrugs.includes(tok)) parsedDrugs.push(tok);
+    } else {
+      unknownDrugs.push(tok);
+    }
+  });
+  state.unrecognizedUrlDrugs = unknownDrugs;
   if (!parsedDrugs.length) return false;
 
   state.activePresetId = null;
@@ -326,18 +402,38 @@ function loadUrlState() {
   return true;
 }
 
+function renderUnrecognizedNotice(list) {
+  const banner = $("#unrecognizedBanner");
+  if (!banner) return;
+  if (!list || !list.length) {
+    banner.classList.add("hidden");
+    banner.textContent = "";
+    return;
+  }
+  banner.textContent = `Skipped unrecognized medication${list.length > 1 ? "s" : ""} from URL: ${list.join(", ")}`;
+  banner.classList.remove("hidden");
+}
+
 /* ---------- ANALYSIS RENDER ---------- */
 async function runAnalysis() {
   syncUrlState();
+  $("#loadingState").classList.add("hidden");
+  renderUnrecognizedNotice(state.unrecognizedUrlDrugs);
+
   if (state.drugs.length === 0) {
+    clearError();
     $("#emptyState").classList.remove("hidden");
     $("#resultsContainer").classList.add("hidden");
     state.lastData = null;
+    state.selectedNodeId = null;
+    if (state.activeView === "graph") renderFullGraphView();
     return;
   }
 
   $("#emptyState").classList.add("hidden");
-  $("#resultsContainer").classList.remove("hidden");
+  if (!state.lastData) {
+    $("#loadingState").classList.remove("hidden");
+  }
 
   try {
     const data = await fetchJSON("/api/analyze", {
@@ -352,14 +448,20 @@ async function runAnalysis() {
       }),
     });
 
+    clearError();
+    $("#loadingState").classList.add("hidden");
+    $("#resultsContainer").classList.remove("hidden");
     state.lastData = data;
+    const allUnknown = [...new Set([...state.unrecognizedUrlDrugs, ...(data.unrecognized_drugs || [])])];
+    renderUnrecognizedNotice(allUnknown);
     renderAnalysisResults(data);
 
     if (state.activeView === "graph") {
       renderFullGraphView();
     }
   } catch (err) {
-    console.error("Analysis failed:", err);
+    $("#loadingState").classList.add("hidden");
+    showError(`Analysis error: ${err.message}`, runAnalysis);
   }
 }
 
@@ -438,7 +540,7 @@ function renderPdAlerts(alerts) {
           <strong>${a.drugs.join(" + ")}</strong>
           <span class="muted">${a.mechanism}</span>
         </div>
-        <span class="muted mono" style="font-size:11px;white-space:nowrap">${a.source}</span>
+        <span class="muted mono pd-source">${a.source}</span>
       </div>
     `
     )
@@ -562,7 +664,7 @@ function renderDrugBreakdowns(results) {
         </div>
       </div>
       <div class="exposure-num mono">${r.exposure_fold.toFixed(2)}×</div>
-      <div><span class="badge ${r.risk_level}">${riskLabel(r.risk_level)}</span></div>
+      <div class="drug-badge-col"><span class="badge ${r.risk_level}">${riskLabel(r.risk_level)}</span></div>
       <div class="chevron">▸</div>
     `;
 
@@ -639,22 +741,24 @@ function renderDrugBreakdowns(results) {
     const labelLink = r.dailymed_url
       ? `<a class="link-btn mono" href="${r.dailymed_url}" target="_blank" rel="noopener">DailyMed Label ↗</a>`
       : "";
-    const metaLine = `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px 0;font-size:11px;color:var(--ink-3)"><span class="mono">${r.source || "peg.db"}</span>${labelLink}</div>`;
+    const metaLine = `<div class="drug-meta-line"><span class="mono">${r.source || "peg.db"}</span>${labelLink}</div>`;
 
     detail.innerHTML = `
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>Enzyme</th>
-            <th class="num">Share</th>
-            <th class="num">Gene</th>
-            <th class="num">Modifier</th>
-            <th>Acting Drugs</th>
-            <th class="num">Net Clearance</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Enzyme</th>
+              <th class="num">Share</th>
+              <th class="num">Gene</th>
+              <th class="num">Modifier</th>
+              <th>Acting Drugs</th>
+              <th class="num">Net Clearance</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
       ${extraHtml}
       ${metaLine}
     `;
@@ -665,7 +769,20 @@ function renderDrugBreakdowns(results) {
 
 /* ---------- FULL GRAPH VIEW ---------- */
 function renderFullGraphView() {
-  if (!state.lastData) return;
+  const emptyEl = $("#graphEmptyState");
+  const stageEl = $("#fullGraphStage");
+  if (!state.lastData || state.drugs.length === 0) {
+    emptyEl.classList.remove("hidden");
+    stageEl.classList.add("hidden");
+    stageEl.innerHTML = "";
+    $("#nodeInspector").innerHTML = `<p class="muted">No active regimen selected.</p>`;
+    $("#graphBottleneckList").innerHTML = `<p class="muted">No active bottlenecks.</p>`;
+    $("#cypherPreview").textContent = "// Add medications to generate Cypher query.";
+    return;
+  }
+
+  emptyEl.classList.add("hidden");
+  stageEl.classList.remove("hidden");
   const gData = state.lastData.graph;
 
   $("#graphBackendTag").textContent = gData.backend;
@@ -684,7 +801,7 @@ function renderFullGraphView() {
     bnList.innerHTML = `<p class="muted">No active bottlenecks.</p>`;
   }
 
-  renderPathwayGraph($("#fullGraphStage"), gData, {
+  renderPathwayGraph(stageEl, gData, {
     compact: false,
     selectedId: state.selectedNodeId,
     onSelect: (node, connectedEdges) => {
@@ -719,13 +836,24 @@ function renderNodeInspector(node, connectedEdges) {
         .join("")
     : `<p class="muted">No direct edges.</p>`;
 
-  box.innerHTML = `${kvHtml}<div style="margin-top:8px"><strong>Connections</strong>${edgesHtml}</div>`;
+  box.innerHTML = `${kvHtml}<div class="inspector-subhead"><strong>Connections</strong>${edgesHtml}</div>`;
 }
 
 /* ---------- VALIDATION VIEW ---------- */
 async function loadBenchmarkIfNeeded() {
   if (!state.benchmarkData) {
-    state.benchmarkData = await fetchJSON("/api/benchmark");
+    $("#valLoading").classList.remove("hidden");
+    $("#valContent").classList.add("hidden");
+    try {
+      state.benchmarkData = await fetchJSON("/api/benchmark");
+      clearError();
+    } catch (err) {
+      $("#valLoading").classList.add("hidden");
+      showError(`Unable to load clinical validation data: ${err.message}`, loadBenchmarkIfNeeded);
+      return;
+    }
+    $("#valLoading").classList.add("hidden");
+    $("#valContent").classList.remove("hidden");
   }
   renderValidation(state.benchmarkData);
 }
@@ -755,6 +883,10 @@ function renderValidation(data) {
   renderValidationScatter($("#scatterChart"), filtered);
 
   const tbody = $("#valTableBody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-cell">No clinical cases match this filter.</td></tr>`;
+    return;
+  }
   tbody.innerHTML = filtered
     .map((c) => {
       const refHtml = c.pubmed_url
@@ -805,6 +937,11 @@ function initNeo4jModal() {
   modal.addEventListener("click", (e) => {
     if (e.target === modal) modal.classList.add("hidden");
   });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+      modal.classList.add("hidden");
+    }
+  });
 
   $("#connectNeo4jBtn").addEventListener("click", async () => {
     msg.classList.remove("hidden");
@@ -829,14 +966,19 @@ function initNeo4jModal() {
   });
 
   $("#disconnectNeo4jBtn").addEventListener("click", async () => {
-    const res = await fetchJSON("/api/neo4j/connect", {
-      method: "POST",
-      body: JSON.stringify({ action: "disconnect" }),
-    });
-    updateNeo4jBadge(false);
     msg.classList.remove("hidden");
-    msg.textContent = res.message;
-    runAnalysis();
+    msg.textContent = "Switching to local SQLite graph...";
+    try {
+      const res = await fetchJSON("/api/neo4j/connect", {
+        method: "POST",
+        body: JSON.stringify({ action: "disconnect" }),
+      });
+      updateNeo4jBadge(false);
+      msg.textContent = res.message;
+      runAnalysis();
+    } catch (err) {
+      msg.textContent = err.message;
+    }
   });
 }
 
@@ -845,12 +987,20 @@ async function init() {
   initTheme();
   initNeo4jModal();
 
+  // Global error retry button
+  $("#retryBtn").addEventListener("click", () => {
+    if (typeof state.retryAction === "function") {
+      state.retryAction();
+    }
+  });
+
   // Tabs
   $$(".tab").forEach((t) =>
     t.addEventListener("click", () => switchView(t.dataset.view))
   );
   $("#brandReset").addEventListener("click", () => switchView("analyze"));
   $("#expandGraphBtn").addEventListener("click", () => switchView("graph"));
+  $("#graphBackToAnalyze").addEventListener("click", () => switchView("analyze"));
 
   // Graph layer toggles (synced between inline and full)
   const syncToggles = () => {
@@ -880,19 +1030,20 @@ async function init() {
 
   // Copy Cypher
   $("#copyCypherBtn").addEventListener("click", async () => {
-    if (!state.lastData) return;
-    try {
-      await navigator.clipboard.writeText(state.lastData.graph.cypher_query);
-      const btn = $("#copyCypherBtn");
-      btn.textContent = "Copied";
-      setTimeout(() => (btn.textContent = "Copy Cypher"), 1500);
-    } catch {
-      /* ignore */
+    const btn = $("#copyCypherBtn");
+    if (!state.lastData) {
+      btn.textContent = "Empty";
+      setTimeout(() => (btn.textContent = "Copy Cypher"), 1200);
+      return;
     }
+    const ok = await copyText(state.lastData.graph.cypher_query);
+    btn.textContent = ok ? "Copied" : "Failed";
+    setTimeout(() => (btn.textContent = "Copy Cypher"), 1500);
   });
 
   // Reset genotypes
   $("#resetGenoBtn").addEventListener("click", () => {
+    if (!state.metadata) return;
     state.metadata.genes.forEach((g) => (state.genotypes[g] = "*1/*1"));
     state.activePresetId = null;
     renderPresets();
@@ -939,48 +1090,70 @@ async function init() {
   // Share URL & Print buttons
   $("#shareBtn").addEventListener("click", async () => {
     syncUrlState();
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      const btn = $("#shareBtn");
-      btn.textContent = "Copied";
-      setTimeout(() => (btn.textContent = "Share"), 1500);
-    } catch {
-      /* ignore */
-    }
+    const ok = await copyText(window.location.href);
+    const btn = $("#shareBtn");
+    btn.textContent = ok ? "Copied" : "Failed";
+    setTimeout(() => (btn.textContent = "Share"), 1500);
   });
   $("#printBtn").addEventListener("click", () => window.print());
 
   // Kidney selector
   $("#kidneySelect").addEventListener("change", (e) => {
     state.kidneyFunction = e.target.value;
+    state.activePresetId = null;
+    renderPresets();
     renderKidney();
     runAnalysis();
   });
 
+  // Re-parse scenario when URL hash changes in-place
+  window.addEventListener("hashchange", () => {
+    if (!state.metadata) return;
+    if (loadUrlState()) {
+      renderPresets();
+      renderSelectedDrugs();
+      renderGenotypes();
+      renderKidney();
+      runAnalysis();
+    }
+  });
+
   // Load metadata & initialize scenario (URL hash takes priority over default preset)
-  state.metadata = await fetchJSON("/api/metadata");
-  updateNeo4jBadge(state.metadata.neo4j.connected);
+  const bootMetadata = async () => {
+    try {
+      state.metadata = await fetchJSON("/api/metadata");
+      clearError();
+    } catch (err) {
+      $("#loadingState").classList.add("hidden");
+      showError(`Unable to connect to PEG server: ${err.message}`, bootMetadata);
+      return;
+    }
 
-  const counts = state.metadata.audit.status_counts;
-  $("#footerAudit").textContent = `${counts.drugs_total} FDA/CPIC drugs · ${counts.genotypes_cpic} CPIC diplotypes · ${counts.transporter_edges_fda} transporter edges · ${counts.validation_pubmed} PubMed studies`;
+    updateNeo4jBadge(state.metadata.neo4j.connected);
 
-  const restoredFromUrl = loadUrlState();
-  if (!restoredFromUrl) {
-    const defaultPreset = state.metadata.presets[0];
-    state.activePresetId = defaultPreset.id;
-    state.drugs = [...defaultPreset.drugs];
-    state.metadata.genes.forEach((g) => {
-      state.genotypes[g] = defaultPreset.genotypes[g] || "*1/*1";
-    });
-    state.kidneyFunction = "normal";
-  }
+    const counts = state.metadata.audit.status_counts;
+    $("#footerAudit").textContent = `${counts.drugs_total} FDA/CPIC drugs · ${counts.genotypes_cpic} CPIC diplotypes · ${counts.transporter_edges_fda} transporter edges · ${counts.validation_pubmed} PubMed studies`;
 
-  renderPresets();
-  renderSelectedDrugs();
-  initDrugSearch();
-  renderGenotypes();
-  renderKidney();
-  await runAnalysis();
+    const restoredFromUrl = loadUrlState();
+    if (!restoredFromUrl) {
+      const defaultPreset = state.metadata.presets[0];
+      state.activePresetId = defaultPreset.id;
+      state.drugs = [...defaultPreset.drugs];
+      state.metadata.genes.forEach((g) => {
+        state.genotypes[g] = defaultPreset.genotypes[g] || "*1/*1";
+      });
+      state.kidneyFunction = "normal";
+    }
+
+    renderPresets();
+    renderSelectedDrugs();
+    initDrugSearch();
+    renderGenotypes();
+    renderKidney();
+    await runAnalysis();
+  };
+
+  await bootMetadata();
 }
 
 init();

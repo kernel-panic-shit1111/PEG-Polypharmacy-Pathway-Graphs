@@ -18,7 +18,7 @@ from starlette.applications import Starlette
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, PlainTextResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
@@ -90,8 +90,37 @@ def _resolve_genotypes(geno_diplotypes: Dict[str, str]) -> Tuple[Dict[str, float
     return activity_map, raw_map
 
 
+PUBLIC_URL = os.getenv("PEG_PUBLIC_URL", "https://peg-2rua.onrender.com").rstrip("/")
+
+
 async def index(request: Request) -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
+
+
+async def favicon(request: Request) -> FileResponse:
+    return FileResponse(WEB_DIR / "favicon.svg", media_type="image/svg+xml")
+
+
+async def robots_txt(request: Request) -> PlainTextResponse:
+    body = f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {PUBLIC_URL}/sitemap.xml\n"
+    return PlainTextResponse(body)
+
+
+async def sitemap_xml(request: Request) -> Response:
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{PUBLIC_URL}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n"
+        "</urlset>\n"
+    )
+    return Response(content=xml, media_type="application/xml")
+
+
+async def not_found_handler(request: Request, exc: Exception) -> Response:
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"error": "Endpoint not found", "path": request.url.path}, status_code=404)
+    html_404 = (WEB_DIR / "404.html").read_text(encoding="utf-8")
+    return HTMLResponse(content=html_404, status_code=404)
 
 
 async def api_health(request: Request) -> JSONResponse:
@@ -263,6 +292,9 @@ async def api_cypher_seed(request: Request) -> PlainTextResponse:
 
 routes = [
     Route("/", index),
+    Route("/favicon.ico", favicon),
+    Route("/robots.txt", robots_txt),
+    Route("/sitemap.xml", sitemap_xml),
     Route("/api/health", api_health, methods=["GET"]),
     Route("/api/metadata", api_metadata, methods=["GET"]),
     Route("/api/analyze", api_analyze, methods=["POST"]),
@@ -274,7 +306,7 @@ routes = [
 WEB_DIR.mkdir(exist_ok=True)
 routes.append(Mount("/static", app=StaticFiles(directory=str(WEB_DIR)), name="static"))
 
-app = Starlette(debug=False, routes=routes)
+app = Starlette(debug=False, routes=routes, exception_handlers={404: not_found_handler})
 app.add_middleware(SecurityAndRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,

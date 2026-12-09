@@ -108,6 +108,8 @@ export function renderPathwayGraph(container, graphData, options = {}) {
   const svg = el("svg", {
     viewBox: `0 0 ${width} ${height}`,
     preserveAspectRatio: "xMidYMid meet",
+    role: "img",
+    "aria-label": `Polypharmacy pathway graph showing ${drugNodes.length} medication${drugNodes.length === 1 ? "" : "s"} and ${enzymeNodes.length} enzyme or transporter node${enzymeNodes.length === 1 ? "" : "s"}`,
   });
 
   const suffix = compact ? "c" : "f";
@@ -380,6 +382,22 @@ export function renderPathwayGraph(container, graphData, options = {}) {
         const ang = (Math.PI / 3) * i - Math.PI / 6;
         pts.push(`${(x + r * Math.cos(ang)).toFixed(1)},${(y + r * Math.sin(ang)).toFixed(1)}`);
       }
+      if (isSelected) {
+        const selPts = [];
+        for (let i = 0; i < 6; i++) {
+          const ang = (Math.PI / 3) * i - Math.PI / 6;
+          selPts.push(`${(x + (r + 5) * Math.cos(ang)).toFixed(1)},${(y + (r + 5) * Math.sin(ang)).toFixed(1)}`);
+        }
+        g.appendChild(
+          el("polygon", {
+            points: selPts.join(" "),
+            fill: "none",
+            stroke: "var(--ink)",
+            "stroke-width": "1.5",
+            "stroke-dasharray": "3 2",
+          })
+        );
+      }
       g.appendChild(
         el("polygon", {
           points: pts.join(" "),
@@ -539,6 +557,11 @@ export function renderPathwayGraph(container, graphData, options = {}) {
       if (dash) rectAttrs["stroke-dasharray"] = dash;
       g.appendChild(el("rect", rectAttrs));
 
+      const displayLabel =
+        node.label.length > 20 ? `${node.label.slice(0, 18)}…` : node.label;
+      const labelFontSize =
+        displayLabel.length > 15 ? "10" : displayLabel.length > 12 ? "11" : "12";
+
       g.appendChild(
         el(
           "text",
@@ -547,10 +570,10 @@ export function renderPathwayGraph(container, graphData, options = {}) {
             y: y - 3,
             "text-anchor": "middle",
             fill: textFill,
-            "font-size": "12",
+            "font-size": labelFontSize,
             "font-weight": "600",
           },
-          node.label
+          displayLabel
         )
       );
 
