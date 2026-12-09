@@ -13,7 +13,9 @@ const state = {
   lastData: null,
   benchmarkData: null,
   valFilter: "all",
+  graphMode: "graph",
   selectedNodeId: null,
+  selectedEdgeKey: null,
   expandedDrugs: new Set(),
   undoStack: null,
   toastTimer: null,
@@ -468,7 +470,34 @@ async function runAnalysis() {
 function riskLabel(level) {
   if (level === "red") return "CRITICAL";
   if (level === "amber") return "ELEVATED";
-  return "SAFE";
+  return "NO BOTTLENECK";
+}
+
+function evidenceTierLabel(status) {
+  const map = {
+    "fda-label-extracted": "FDA Label (Extracted fm)",
+    "fda-substrate-default": "FDA Clinical Table (Substrate)",
+    "fda-clinical-table": "FDA Clinical DDI Table",
+    "fda-transporter-table": "FDA Transporter Table",
+    "cpic-guideline": "CPIC Pharmacogenomic API",
+    "modeled-counterfactual": "Modeled Swap",
+    "unclassified-default": "Default (No CYP Substrate Data)",
+    "user-input": "User Input",
+  };
+  return map[status] || status || "Reference DB";
+}
+
+function relationDescription(type) {
+  const map = {
+    METABOLIZED_BY: "Metabolic clearance fraction (fm%) through enzyme",
+    INHIBITS: "Inhibits enzyme or transporter clearance pathway",
+    INDUCES: "Induces enzyme expression, accelerating clearance",
+    TRANSPORTED_BY: "Substrate transported across membrane by protein",
+    AFFECTS: "Inherited diplotype modifies baseline enzyme activity",
+    SWAP_FOR: "Same-ATC-class counterfactual replacement candidate",
+    TAKES: "Active medication in patient regimen",
+  };
+  return map[type] || type;
 }
 
 function renderAnalysisResults(data) {
@@ -771,10 +800,13 @@ function renderDrugBreakdowns(results) {
 function renderFullGraphView() {
   const emptyEl = $("#graphEmptyState");
   const stageEl = $("#fullGraphStage");
+  const tableEl = $("#graphTableWrap");
   if (!state.lastData || state.drugs.length === 0) {
     emptyEl.classList.remove("hidden");
     stageEl.classList.add("hidden");
+    tableEl.classList.add("hidden");
     stageEl.innerHTML = "";
+    $("#graphTableBody").innerHTML = "";
     $("#nodeInspector").innerHTML = `<p class="muted">No active regimen selected.</p>`;
     $("#graphBottleneckList").innerHTML = `<p class="muted">No active bottlenecks.</p>`;
     $("#cypherPreview").textContent = "// Add medications to generate Cypher query.";
@@ -782,7 +814,6 @@ function renderFullGraphView() {
   }
 
   emptyEl.classList.add("hidden");
-  stageEl.classList.remove("hidden");
   const gData = state.lastData.graph;
 
   $("#graphBackendTag").textContent = gData.backend;
@@ -801,15 +832,83 @@ function renderFullGraphView() {
     bnList.innerHTML = `<p class="muted">No active bottlenecks.</p>`;
   }
 
+  renderGraphTable(gData);
+
+  if (state.graphMode === "table") {
+    stageEl.classList.add("hidden");
+    tableEl.classList.remove("hidden");
+    return;
+  }
+
+  tableEl.classList.add("hidden");
+  stageEl.classList.remove("hidden");
   renderPathwayGraph(stageEl, gData, {
     compact: false,
     selectedId: state.selectedNodeId,
+    selectedEdgeKey: state.selectedEdgeKey,
     onSelect: (node, connectedEdges) => {
       state.selectedNodeId = node.id;
+      state.selectedEdgeKey = null;
       renderNodeInspector(node, connectedEdges);
       renderFullGraphView();
     },
+    onSelectEdge: (edge, edgeKey) => {
+      state.selectedEdgeKey = edgeKey;
+      state.selectedNodeId = null;
+      renderEdgeInspector(edge, gData);
+      renderFullGraphView();
+    },
   });
+}
+
+function renderGraphTable(gData) {
+  const tbody = $("#graphTableBody");
+  if (!tbody) return;
+  const nodeMap = new Map(gData.nodes.map((n) => [n.id, n.label]));
+  const rows = gData.edges.filter((e) => e.type !== "TAKES");
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-cell">No pathway relationships in current regimen.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows
+    .map((e) => {
+      const fromLabel = nodeMap.get(e.source) || e.source;
+      const toLabel = nodeMap.get(e.target) || e.target;
+      const val = e.label || (e.fm != null ? `${Math.round(e.fm * 100)}%` : "—");
+      const tier = evidenceTierLabel(e.status);
+      const src = e.source_ref || "peg.db";
+      const dt = e.retrieval_date ? ` (${e.retrieval_date})` : "";
+      return `
+        <tr>
+          <td><strong>${fromLabel}</strong></td>
+          <td class="mono">${e.type}</td>
+          <td><strong>${toLabel}</strong></td>
+          <td class="num mono">${val}</td>
+          <td class="mono">${tier}</td>
+          <td class="muted">${src}${dt}</td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function renderEdgeInspector(edge, gData) {
+  const box = $("#nodeInspector");
+  const nodeMap = new Map(gData.nodes.map((n) => [n.id, n.label]));
+  const rows = [
+    ["Relation", edge.type],
+    ["From", nodeMap.get(edge.source) || edge.source],
+    ["To", nodeMap.get(edge.target) || edge.target],
+    ["Value", edge.label || "—"],
+    ["Meaning", relationDescription(edge.type)],
+    ["Evidence Tier", evidenceTierLabel(edge.status)],
+    ["Source", edge.source_ref || "peg.db"],
+  ];
+  if (edge.retrieval_date) rows.push(["Retrieved", edge.retrieval_date]);
+
+  box.innerHTML = rows
+    .map(([k, v]) => `<div class="kv-row"><span class="muted">${k}</span><span class="mono">${v}</span></div>`)
+    .join("");
 }
 
 function renderNodeInspector(node, connectedEdges) {
@@ -819,13 +918,19 @@ function renderNodeInspector(node, connectedEdges) {
     ["Type", node.type],
   ];
   if (node.exposure_fold != null) rows.push(["Exposure", `${node.exposure_fold.toFixed(2)}×`]);
-  if (node.risk_level) rows.push(["Status", riskLabel(node.risk_level)]);
+  if (node.risk_level) rows.push(["Modeled Risk", riskLabel(node.risk_level)]);
   if (node.activity != null) rows.push(["Activity", `${node.activity}×`]);
   if (node.bottleneck != null) rows.push(["Bottleneck", node.bottleneck ? "Yes" : "No"]);
+  if (node.source_ref) rows.push(["Source", node.source_ref]);
+  if (node.retrieval_date) rows.push(["Retrieved", node.retrieval_date]);
 
   const kvHtml = rows
     .map(([k, v]) => `<div class="kv-row"><span class="muted">${k}</span><span class="mono">${v}</span></div>`)
     .join("");
+
+  const labelHtml = node.dailymed_url
+    ? `<div class="kv-row"><span class="muted">FDA Label</span><a class="link-btn mono" href="${node.dailymed_url}" target="_blank" rel="noopener">DailyMed ↗</a></div>`
+    : "";
 
   const edgesHtml = connectedEdges.length
     ? connectedEdges
@@ -836,7 +941,7 @@ function renderNodeInspector(node, connectedEdges) {
         .join("")
     : `<p class="muted">No direct edges.</p>`;
 
-  box.innerHTML = `${kvHtml}<div class="inspector-subhead"><strong>Connections</strong>${edgesHtml}</div>`;
+  box.innerHTML = `${kvHtml}${labelHtml}<div class="inspector-subhead"><strong>Connections</strong>${edgesHtml}</div>`;
 }
 
 /* ---------- VALIDATION VIEW ---------- */
@@ -870,9 +975,10 @@ function renderValidation(data) {
 
   const audit = state.metadata.audit;
   const auditBadge = $("#valAuditBadge");
-  const auditOk = audit.fm_sum_ok && audit.activity_bounds_ok;
-  auditBadge.textContent = auditOk ? "PASS" : "CHECK";
+  const auditOk = audit.fm_sum_ok && audit.activity_bounds_ok && audit.referential_integrity_ok;
+  auditBadge.textContent = auditOk ? "CHECKS PASS" : "CHECK";
   auditBadge.className = `badge ${auditOk ? "green" : "red"}`;
+  renderAuditDetails(audit);
 
   const filtered = data.cases.filter((c) => {
     if (state.valFilter === "compound") return c.is_compound;
@@ -884,7 +990,7 @@ function renderValidation(data) {
 
   const tbody = $("#valTableBody");
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-cell">No clinical cases match this filter.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">No clinical cases match this filter.</td></tr>`;
     return;
   }
   tbody.innerHTML = filtered
@@ -892,6 +998,9 @@ function renderValidation(data) {
       const refHtml = c.pubmed_url
         ? `<a class="link-btn mono" href="${c.pubmed_url}" target="_blank" rel="noopener">${c.study_ref} ↗</a>`
         : c.study_ref;
+      const errPct = c.observed_auc > 0
+        ? Math.round((Math.abs(c.cypher_predicted - c.observed_auc) / c.observed_auc) * 100)
+        : 0;
       return `
       <tr class="${!c.cypher_within_2fold ? "row-highlight" : ""}">
         <td class="mono nowrap">${c.case_id}${c.is_compound ? " *" : ""}</td>
@@ -902,11 +1011,89 @@ function renderValidation(data) {
         <td class="num mono">${c.observed_auc.toFixed(2)}×</td>
         <td class="num mono"><strong>${c.cypher_predicted.toFixed(2)}×</strong></td>
         <td class="num mono muted">${c.ofat_predicted.toFixed(2)}×</td>
+        <td class="num mono muted">${errPct}%</td>
         <td><span class="badge ${c.cypher_within_2fold ? "green" : "red"}">${c.cypher_within_2fold ? "PASS" : "FAIL"}</span></td>
       </tr>
     `;
     })
     .join("");
+}
+
+function renderAuditDetails(audit) {
+  const body = $("#auditDetailsBody");
+  const ver = $("#auditVersionTag");
+  if (!body || !audit) return;
+  if (ver && state.metadata) {
+    ver.textContent = `PEG v${state.metadata.app_version || "1.2.0"} · ${state.metadata.model_version || "v1"}`;
+  }
+  const counts = audit.status_counts || {};
+  const logs = (audit.ingestion_log || [])
+    .map((l) => `<div class="kv-row"><span>${l.source_name}</span><span class="mono">${l.record_count} (${l.retrieval_date})</span></div>`)
+    .join("");
+
+  body.innerHTML = `
+    <div class="audit-block">
+      <h4>Structural Checks</h4>
+      <div class="kv-row"><span>Metabolism fm sums = 1.0</span><span class="mono">${audit.fm_sum_ok ? "PASS" : "FAIL"}</span></div>
+      <div class="kv-row"><span>CPIC activity bounds</span><span class="mono">${audit.activity_bounds_ok ? "PASS" : "FAIL"}</span></div>
+      <div class="kv-row"><span>Referential integrity</span><span class="mono">${audit.referential_integrity_ok ? "PASS" : "FAIL"}</span></div>
+    </div>
+    <div class="audit-block">
+      <h4>Dataset Evidence Counts</h4>
+      <div class="kv-row"><span>Total catalog drugs</span><span class="mono">${counts.drugs_total ?? "—"}</span></div>
+      <div class="kv-row"><span>FDA-label extracted fm edges</span><span class="mono">${counts.metabolism_label_extracted ?? "—"} / ${counts.metabolism_total ?? "—"}</span></div>
+      <div class="kv-row"><span>FDA substrate default edges</span><span class="mono">${counts.metabolism_fda_default ?? "—"}</span></div>
+      <div class="kv-row"><span>FDA transporter edges</span><span class="mono">${counts.transporter_edges_fda ?? "—"}</span></div>
+      <div class="kv-row"><span>PD safety guardrail rules</span><span class="mono">${counts.pd_risks_total ?? "—"}</span></div>
+    </div>
+    <div class="audit-block">
+      <h4>API Ingestion Log</h4>
+      ${logs || `<p class="muted">No ingestion records.</p>`}
+    </div>
+  `;
+}
+
+function renderMethodsProvenance() {
+  const el = $("#methodsProvenance");
+  if (!el || !state.metadata) return;
+  const logs = (state.metadata.audit && state.metadata.audit.ingestion_log) || [];
+  const latestDate = logs.length ? logs[0].retrieval_date : "unknown";
+  el.textContent = `App v${state.metadata.app_version || "1.2.0"} · Model ${state.metadata.model_version || "v1"} · peg.db last retrieved ${latestDate}`;
+}
+
+function downloadReproducibilityReport() {
+  if (!state.metadata) return;
+  const report = {
+    tool: "PEG — Polypharmacy Pathway Graph",
+    app_version: state.metadata.app_version || "1.2.0",
+    model_version: state.metadata.model_version || "hepatic-cyp-fg-transporter-renal-v1",
+    generated_at_utc: new Date().toISOString(),
+    intended_use: "Educational and pharmacology research estimate only. Not clinical advice or a medical device.",
+    inputs: {
+      drugs: state.drugs,
+      genotypes: state.genotypes,
+      kidney_function: state.kidneyFunction,
+      include_non_cyp: state.includeOther,
+    },
+    assessment: state.lastData ? state.lastData.assessment : null,
+    suggested_swaps: state.lastData ? state.lastData.swaps : [],
+    data_integrity_audit: state.metadata.audit,
+    limitations: [
+      "Linear steady-state clearance approximation; does not adjust for dose, age, weight, or hepatic Child-Pugh score.",
+      "NO BOTTLENECK means no modeled CYP/transporter/renal blockage detected, not clinical safety.",
+      "DailyMed SPL labels are manufacturer-submitted and not independently re-reviewed by NLM.",
+      "CPIC activity scores interpret existing genetic test results and do not advise whether to order testing.",
+    ],
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `peg-report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 /* ---------- TOAST ---------- */
@@ -938,8 +1125,11 @@ function initNeo4jModal() {
     if (e.target === modal) modal.classList.add("hidden");
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.classList.contains("hidden")) {
-      modal.classList.add("hidden");
+    if (e.key === "Escape") {
+      ["#neo4jModal", "#shareModal", "#methodsModal"].forEach((id) => {
+        const el = $(id);
+        if (el && !el.classList.contains("hidden")) el.classList.add("hidden");
+      });
     }
   });
 
@@ -1087,15 +1277,62 @@ async function init() {
     }, 120);
   });
 
-  // Share URL & Print buttons
-  $("#shareBtn").addEventListener("click", async () => {
+  // Graph / Table mode toggle
+  $$("#graphViewToggle .filter-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      state.graphMode = pill.dataset.gmode;
+      $$("#graphViewToggle .filter-pill").forEach((p) =>
+        p.classList.toggle("active", p === pill)
+      );
+      renderFullGraphView();
+    });
+  });
+
+  // Validation Audit details toggle
+  const toggleAuditBtn = $("#toggleAuditBtn");
+  if (toggleAuditBtn) {
+    toggleAuditBtn.addEventListener("click", () => {
+      const panel = $("#auditDetailsPanel");
+      const nowHidden = panel.classList.toggle("hidden");
+      toggleAuditBtn.textContent = nowHidden ? "Audit Details ▸" : "Hide Audit ▾";
+    });
+  }
+
+  // Share Preview modal, Export JSON, Print, & Methods/Privacy modal
+  const shareModal = $("#shareModal");
+  $("#shareBtn").addEventListener("click", () => {
     syncUrlState();
+    $("#sharePreviewUrl").textContent = window.location.href;
+    shareModal.classList.remove("hidden");
+  });
+  $("#closeShareModal").addEventListener("click", () => shareModal.classList.add("hidden"));
+  $("#cancelShareBtn").addEventListener("click", () => shareModal.classList.add("hidden"));
+  shareModal.addEventListener("click", (e) => {
+    if (e.target === shareModal) shareModal.classList.add("hidden");
+  });
+  $("#confirmShareCopyBtn").addEventListener("click", async () => {
     const ok = await copyText(window.location.href);
+    shareModal.classList.add("hidden");
     const btn = $("#shareBtn");
     btn.textContent = ok ? "Copied" : "Failed";
     setTimeout(() => (btn.textContent = "Share"), 1500);
   });
+
+  $("#exportReportBtn").addEventListener("click", downloadReproducibilityReport);
   $("#printBtn").addEventListener("click", () => window.print());
+
+  const methodsModal = $("#methodsModal");
+  const openMethods = () => {
+    renderMethodsProvenance();
+    methodsModal.classList.remove("hidden");
+  };
+  $("#openMethodsBtn").addEventListener("click", openMethods);
+  $("#openMethodsInline").addEventListener("click", openMethods);
+  $("#closeMethodsModal").addEventListener("click", () => methodsModal.classList.add("hidden"));
+  $("#closeMethodsFooterBtn").addEventListener("click", () => methodsModal.classList.add("hidden"));
+  methodsModal.addEventListener("click", (e) => {
+    if (e.target === methodsModal) methodsModal.classList.add("hidden");
+  });
 
   // Kidney selector
   $("#kidneySelect").addEventListener("change", (e) => {

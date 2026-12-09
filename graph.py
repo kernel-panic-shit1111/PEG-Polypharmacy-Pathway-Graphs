@@ -173,6 +173,7 @@ class CYPherGraph:
                 self.fallback_nx.add_edge(
                     drug_id, enzyme_id, key="METABOLIZED_BY", relationship="METABOLIZED_BY",
                     fm=float(row["fm"]), source=str(row["source"]), status=str(row["status"]),
+                    retrieval_date=str(row.get("retrieval_date") or ""),
                 )
 
         for _, row in df_inhibition.iterrows():
@@ -183,6 +184,7 @@ class CYPherGraph:
                 self.fallback_nx.add_edge(
                     drug_id, enzyme_id, key="INHIBITS", relationship="INHIBITS",
                     strength=strength, source=str(row["source"]), status=str(row["status"]),
+                    retrieval_date=str(row.get("retrieval_date") or ""),
                 )
 
         for _, row in df_induction.iterrows():
@@ -193,6 +195,7 @@ class CYPherGraph:
                 self.fallback_nx.add_edge(
                     drug_id, enzyme_id, key="INDUCES", relationship="INDUCES",
                     strength=strength, source=str(row["source"]), status=str(row["status"]),
+                    retrieval_date=str(row.get("retrieval_date") or ""),
                 )
 
         for _, row in df_tr_int.iterrows():
@@ -204,6 +207,7 @@ class CYPherGraph:
                 self.fallback_nx.add_edge(
                     drug_id, tr_id, key=rel, relationship=rel,
                     source=str(row["source"]), status=str(row["status"]),
+                    retrieval_date=str(row.get("retrieval_date") or ""),
                 )
 
     def write_patient(
@@ -424,19 +428,31 @@ class CYPherGraph:
 
         for d_id in drug_ids:
             d_name = self.drug_names.get(d_id, d_id.capitalize())
+            d_meta = self.drug_meta.get(d_id, {})
             risk_info = drug_risk_map.get(d_id, {"exposure_fold": 1.0, "risk_level": "green"})
             add_node(
                 f"drug:{d_id}",
                 type="drug",
                 drug_id=d_id,
                 label=d_name,
-                subtitle=f"{risk_info['exposure_fold']:.2f}x",
+                subtitle=f"{risk_info['exposure_fold']:.2f}×",
                 risk_level=risk_info["risk_level"],
                 exposure_fold=risk_info["exposure_fold"],
                 is_prodrug=risk_info.get("is_prodrug", False),
+                source_ref=str(d_meta.get("source") or ""),
+                dailymed_url=str(d_meta.get("dailymed_url") or ""),
+                retrieval_date=str(d_meta.get("retrieval_date") or ""),
                 column=1,
             )
-            edges.append({"source": "patient", "target": f"drug:{d_id}", "type": "TAKES", "label": ""})
+            edges.append({
+                "source": "patient",
+                "target": f"drug:{d_id}",
+                "type": "TAKES",
+                "label": "",
+                "source_ref": "User-supplied regimen input",
+                "status": "user-input",
+                "retrieval_date": "",
+            })
 
             if not self.fallback_nx.has_node(d_id):
                 continue
@@ -455,6 +471,7 @@ class CYPherGraph:
                         "label": f"{int(round(edge_data.get('fm', 0.0) * 100))}%",
                         "source_ref": edge_data.get("source", ""),
                         "status": edge_data.get("status", ""),
+                        "retrieval_date": edge_data.get("retrieval_date", ""),
                     })
                 elif rel == "INHIBITS":
                     active_enzymes.add(target)
@@ -465,6 +482,8 @@ class CYPherGraph:
                         "strength": edge_data.get("strength", "None"),
                         "label": f"blocks ({edge_data.get('strength', '')})",
                         "source_ref": edge_data.get("source", ""),
+                        "status": edge_data.get("status", "fda-clinical-table"),
+                        "retrieval_date": edge_data.get("retrieval_date", ""),
                     })
                 elif rel == "INDUCES":
                     active_enzymes.add(target)
@@ -475,6 +494,8 @@ class CYPherGraph:
                         "strength": edge_data.get("strength", "None"),
                         "label": f"induces ({edge_data.get('strength', '')})",
                         "source_ref": edge_data.get("source", ""),
+                        "status": edge_data.get("status", "fda-clinical-table"),
+                        "retrieval_date": edge_data.get("retrieval_date", ""),
                     })
                 elif rel == "TRANSPORTED_BY" and target in relevant_transporters:
                     active_transporters.add(target)
@@ -484,6 +505,8 @@ class CYPherGraph:
                         "type": "TRANSPORTED_BY",
                         "label": "sub",
                         "source_ref": edge_data.get("source", ""),
+                        "status": edge_data.get("status", "fda-transporter-table"),
+                        "retrieval_date": edge_data.get("retrieval_date", ""),
                     })
                 elif rel == "INHIBITS_TRANSPORTER" and target in relevant_transporters:
                     active_transporters.add(target)
@@ -494,6 +517,8 @@ class CYPherGraph:
                         "strength": "Transp",
                         "label": "blocks",
                         "source_ref": edge_data.get("source", ""),
+                        "status": edge_data.get("status", "fda-transporter-table"),
+                        "retrieval_date": edge_data.get("retrieval_date", ""),
                     })
 
         for gene, (diplo, act) in genotypes.items():
@@ -504,9 +529,10 @@ class CYPherGraph:
                     type="genotype",
                     gene=gene,
                     label=f"{gene} {diplo}",
-                    subtitle=f"{act:.2g}x activity",
+                    subtitle=f"{act:.2g}× activity",
                     activity=act,
                     altered=True,
+                    source_ref="CPIC API diplotype activity table",
                     column=3,
                 )
                 edges.append({
@@ -514,7 +540,10 @@ class CYPherGraph:
                     "target": f"enzyme:{gene}",
                     "type": "AFFECTS",
                     "activity": act,
-                    "label": f"{act:.2g}x",
+                    "label": f"{act:.2g}×",
+                    "source_ref": "CPIC REST API (api.cpicpgx.org/v1)",
+                    "status": "cpic-guideline",
+                    "retrieval_date": "",
                 })
 
         for enz in sorted(active_enzymes):
@@ -552,14 +581,18 @@ class CYPherGraph:
                     type="swap",
                     drug_id=cand_id,
                     label=s["replacement_name"],
-                    subtitle=f"swap -> {s['new_max_exposure']:.2f}x",
+                    subtitle=f"swap → {s['new_max_exposure']:.2f}×",
+                    source_ref="Counterfactual same-ATC-class simulation",
                     column=0,
                 )
                 edges.append({
                     "source": f"swap:{cand_id}",
                     "target": f"drug:{orig_id}",
                     "type": "SWAP_FOR",
-                    "label": f"-{s['exposure_delta']:.2f}x",
+                    "label": f"−{s['exposure_delta']:.2f}×",
+                    "source_ref": f"Counterfactual ATC class ({s.get('atc_class', '')})",
+                    "status": "modeled-counterfactual",
+                    "retrieval_date": "",
                 })
 
         return {

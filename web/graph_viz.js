@@ -75,7 +75,13 @@ export function renderPathwayGraph(container, graphData, options = {}) {
     return;
   }
 
-  const { compact = false, onSelect = null, selectedId = null } = options;
+  const {
+    compact = false,
+    onSelect = null,
+    onSelectEdge = null,
+    selectedId = null,
+    selectedEdgeKey = null,
+  } = options;
 
   const rawNodes = compact
     ? graphData.nodes.filter((n) => n.type !== "patient")
@@ -253,39 +259,50 @@ export function renderPathwayGraph(container, graphData, options = {}) {
 
     const pathD = `M ${sx} ${sy} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${tx} ${ty}`;
 
+    const edgeKey = `${edge.source}__${edge.type}__${edge.target}`;
+    const isEdgeSelected = selectedEdgeKey === edgeKey;
+
     const g = el("g", {
       class: "graph-edge",
       "data-source": edge.source,
       "data-target": edge.target,
+      style: onSelectEdge ? "cursor: pointer;" : "",
     });
 
     const strokeAttrs = {
       d: pathD,
       fill: "none",
       stroke: "var(--ink)",
-      "stroke-width": "1.3",
+      "stroke-width": isEdgeSelected ? "3.2" : "1.3",
     };
 
     if (edge.type === "METABOLIZED_BY" || edge.type === "TRANSPORTED_BY") {
       const fm = edge.fm || 0.35;
-      strokeAttrs["stroke-width"] = String(Math.max(1.1, Math.min(3.2, 0.8 + fm * 3.2)));
+      strokeAttrs["stroke-width"] = isEdgeSelected
+        ? "3.5"
+        : String(Math.max(1.1, Math.min(3.2, 0.8 + fm * 3.2)));
       strokeAttrs["marker-end"] = `url(#arrow-${suffix})`;
-      strokeAttrs.opacity = "0.72";
+      strokeAttrs.opacity = isEdgeSelected ? "1" : "0.72";
     } else if (edge.type === "INHIBITS") {
       strokeAttrs["stroke-dasharray"] = "5 4";
-      strokeAttrs["stroke-width"] =
-        edge.strength === "Strong" ? "2.5" : edge.strength === "Moderate" ? "1.9" : "1.3";
+      strokeAttrs["stroke-width"] = isEdgeSelected
+        ? "3.4"
+        : edge.strength === "Strong"
+        ? "2.5"
+        : edge.strength === "Moderate"
+        ? "1.9"
+        : "1.3";
       strokeAttrs["marker-end"] = `url(#tbar-${suffix})`;
     } else if (edge.type === "INDUCES") {
       strokeAttrs["stroke-dasharray"] = "2 3";
-      strokeAttrs["stroke-width"] = "2.1";
+      strokeAttrs["stroke-width"] = isEdgeSelected ? "3.2" : "2.1";
       strokeAttrs["marker-end"] = `url(#arrow-${suffix})`;
     } else if (edge.type === "AFFECTS") {
-      strokeAttrs["stroke-width"] = "1.8";
+      strokeAttrs["stroke-width"] = isEdgeSelected ? "3.0" : "1.8";
       strokeAttrs["marker-end"] = `url(#arrow-${suffix})`;
     } else if (edge.type === "SWAP_FOR") {
       strokeAttrs["stroke-dasharray"] = "3 3";
-      strokeAttrs.stroke = "var(--ink-3)";
+      strokeAttrs.stroke = isEdgeSelected ? "var(--ink)" : "var(--ink-3)";
       strokeAttrs["marker-end"] = `url(#arrow-${suffix})`;
     } else if (edge.type === "TAKES") {
       strokeAttrs.stroke = "var(--border-2)";
@@ -293,6 +310,20 @@ export function renderPathwayGraph(container, graphData, options = {}) {
     }
 
     g.appendChild(el("path", strokeAttrs));
+    if (onSelectEdge) {
+      g.appendChild(
+        el("path", {
+          d: pathD,
+          fill: "none",
+          stroke: "transparent",
+          "stroke-width": "14",
+        })
+      );
+      g.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        onSelectEdge(edge, edgeKey);
+      });
+    }
     edgeLayer.appendChild(g);
 
     const textLabel = formatEdgeLabel(edge);
@@ -325,11 +356,13 @@ export function renderPathwayGraph(container, graphData, options = {}) {
   resolveLabelCollisions(labelItems, topPad + 8, height - bottomPad - 8);
 
   labelItems.forEach((item) => {
+    const edgeKey = `${item.edge.source}__${item.edge.type}__${item.edge.target}`;
+    const isEdgeSelected = selectedEdgeKey === edgeKey;
     const lg = el("g", {
       class: "graph-edge-label",
       "data-source": item.edge.source,
       "data-target": item.edge.target,
-      style: "pointer-events: none;",
+      style: onSelectEdge ? "cursor: pointer;" : "pointer-events: none;",
     });
     const isInh = item.edge.type === "INHIBITS" || item.edge.type === "INDUCES";
     lg.appendChild(
@@ -338,9 +371,9 @@ export function renderPathwayGraph(container, graphData, options = {}) {
         y: item.y - item.h / 2,
         width: item.w,
         height: item.h,
-        fill: isInh ? "var(--inv-bg)" : "var(--bg)",
+        fill: isInh || isEdgeSelected ? "var(--inv-bg)" : "var(--bg)",
         stroke: "var(--ink)",
-        "stroke-width": isInh ? "1" : "0.75",
+        "stroke-width": isInh || isEdgeSelected ? "1.5" : "0.75",
       })
     );
     lg.appendChild(
@@ -350,14 +383,20 @@ export function renderPathwayGraph(container, graphData, options = {}) {
           x: item.x,
           y: item.y + 3.2,
           "text-anchor": "middle",
-          fill: isInh ? "var(--inv-ink)" : "var(--ink)",
+          fill: isInh || isEdgeSelected ? "var(--inv-ink)" : "var(--ink)",
           "font-size": "9.5",
-          "font-weight": isInh ? "700" : "500",
+          "font-weight": isInh || isEdgeSelected ? "700" : "500",
           class: "mono",
         },
         item.text
       )
     );
+    if (onSelectEdge) {
+      lg.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        onSelectEdge(item.edge, edgeKey);
+      });
+    }
     labelLayer.appendChild(lg);
     item.el = lg;
   });

@@ -173,6 +173,8 @@ async def api_metadata(request: Request) -> JSONResponse:
     ]
 
     return JSONResponse({
+        "app_version": "1.2.0",
+        "model_version": "hepatic-cyp-fg-transporter-renal-v1",
         "drugs": drugs,
         "enzymes": enzymes,
         "genes": genes,

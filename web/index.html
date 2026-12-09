@@ -56,7 +56,8 @@
     </nav>
 
     <div class="topbar-right">
-      <button class="ghost-btn mono" type="button" id="shareBtn" title="Copy shareable scenario link">Share</button>
+      <button class="ghost-btn mono" type="button" id="shareBtn" title="Preview and copy shareable scenario link">Share</button>
+      <button class="ghost-btn mono hide-xs" type="button" id="exportReportBtn" title="Download reproducible JSON research snapshot">Export</button>
       <button class="ghost-btn mono hide-xs" type="button" id="printBtn" title="Print or save PDF report">Print</button>
       <button class="ghost-btn mono" type="button" id="themeToggle" title="Invert Black / White theme" aria-label="Invert Black and White theme">
         B / W
@@ -154,32 +155,46 @@
 
         <!-- Empty state -->
         <div class="empty-state hidden" id="emptyState">
-          <p class="empty-title">No medications selected</p>
-          <p class="empty-sub">Pick a preset or search generic/brand names to compute clearance pathways.</p>
+          <p class="empty-title">Awaiting medication selection</p>
+          <p class="empty-sub">No analysis has been performed. Choose a preset or search generic/brand names to model clearance pathways.</p>
         </div>
 
         <div id="resultsContainer" class="hidden">
           <!-- KPI Strip -->
           <div class="kpi-strip">
             <div class="kpi-cell">
-              <span class="kpi-label">Peak Exposure</span>
+              <span class="kpi-label">
+                Peak Exposure
+                <span class="info-dot" tabindex="0" title="Modeled steady-state AUC fold-change vs. monotherapy in a normal metabolizer (1.00× = baseline).">?</span>
+              </span>
               <div class="kpi-value-row">
-                <span class="kpi-value mono" id="kpiExposure">1.00×</span>
+                <span class="kpi-value mono" id="kpiExposure">—</span>
                 <span class="kpi-sub mono" id="kpiOfat"></span>
               </div>
             </div>
             <div class="kpi-cell">
-              <span class="kpi-label">Status</span>
+              <span class="kpi-label">
+                Modeled Risk
+                <span class="info-dot" tabindex="0" title="No Bottleneck (<1.25×), Elevated (1.25–1.99×), Critical (>=2.0×, major prodrug loss, or strong induction). Not a clinical safety guarantee.">?</span>
+              </span>
               <div class="kpi-value-row">
-                <span class="badge" id="kpiBadge">SAFE</span>
+                <span class="badge" id="kpiBadge">NOT EVALUATED</span>
               </div>
             </div>
             <div class="kpi-cell kpi-cell-wide">
-              <span class="kpi-label">Bottlenecks</span>
+              <span class="kpi-label">
+                Bottlenecks
+                <span class="info-dot" tabindex="0" title="Shared CYP enzyme, FDA transporter, or renal pathways with reduced modeled clearance.">?</span>
+              </span>
               <div class="kpi-value-row" id="kpiBottlenecks">
-                <span class="muted mono">None</span>
+                <span class="muted mono">—</span>
               </div>
             </div>
+          </div>
+
+          <div class="scope-note">
+            <span>Modeled PK estimate (hepatic CYP, gut Fg, FDA transporters, eGFR) — does not establish clinical safety or rule out unmodeled interactions.</span>
+            <button class="link-btn mono" type="button" id="openMethodsInline">Methods &amp; Limits ↗</button>
           </div>
 
           <!-- PD Safety Guardrail Strip -->
@@ -239,6 +254,10 @@
         <div class="panel-head">
           <h2>Interaction Graph</h2>
           <div class="panel-controls">
+            <div class="filter-pills" id="graphViewToggle" role="group" aria-label="Graph display mode">
+              <button class="filter-pill active" type="button" data-gmode="graph">Graph</button>
+              <button class="filter-pill" type="button" data-gmode="table">Table</button>
+            </div>
             <label class="toggle-chip">
               <input type="checkbox" id="fullShowOther" />
               <span>Non-CYP</span>
@@ -255,13 +274,28 @@
           <button class="solid-btn" type="button" id="graphBackToAnalyze">Open Analyzer</button>
         </div>
         <div class="graph-stage full" id="fullGraphStage"></div>
+        <div class="graph-table-wrap hidden" id="graphTableWrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>From</th>
+                <th>Relationship</th>
+                <th>To</th>
+                <th class="num">Value</th>
+                <th>Evidence Tier</th>
+                <th>Source &amp; Retrieved</th>
+              </tr>
+            </thead>
+            <tbody id="graphTableBody"></tbody>
+          </table>
+        </div>
       </div>
 
       <aside class="inspector" aria-label="Graph inspector">
         <div class="inspector-section">
           <h3>Selection</h3>
           <div id="nodeInspector" class="inspector-body">
-            <p class="muted">Click any node in the graph to inspect connections and values.</p>
+            <p class="muted">Click any node or edge in the graph to inspect evidence, provenance, and values.</p>
           </div>
         </div>
         <div class="inspector-section">
@@ -298,34 +332,60 @@
       </div>
 
       <div id="valContent">
+        <div class="scope-note">
+          <span>Retrospective literature benchmark across 27 published human PK studies (verified PubMed PMIDs) vs. One-Factor-At-A-Time (OFAT) baseline. Not prospective clinical trial validation.</span>
+          <button class="link-btn mono" type="button" id="toggleAuditBtn">Audit Details ▸</button>
+        </div>
+
         <div class="kpi-strip four" id="valKpis">
           <div class="kpi-cell">
-            <span class="kpi-label">2-Fold Accuracy</span>
+            <span class="kpi-label">
+              2-Fold Accuracy
+              <span class="info-dot" tabindex="0" title="Percentage of studies where predicted AUC falls within 0.5× to 2.0× of observed clinical AUC (standard FDA PBPK benchmark band).">?</span>
+            </span>
             <div class="kpi-value-row">
               <span class="kpi-value mono" id="valAcc">—</span>
               <span class="kpi-sub mono" id="valAccCount"></span>
             </div>
           </div>
           <div class="kpi-cell">
-            <span class="kpi-label">Compound Error (MAPE)</span>
+            <span class="kpi-label">
+              Compound Error (MAPE)
+              <span class="info-dot" tabindex="0" title="Mean Absolute Percentage Error on multi-factor (drug + genotype or multi-inhibitor) cases vs. single-factor OFAT.">?</span>
+            </span>
             <div class="kpi-value-row">
               <span class="kpi-value mono" id="valCompMape">—</span>
               <span class="kpi-sub mono" id="valCompOfat"></span>
             </div>
           </div>
           <div class="kpi-cell">
-            <span class="kpi-label">Overall Error (MAPE)</span>
+            <span class="kpi-label">
+              Overall Error (MAPE)
+              <span class="info-dot" tabindex="0" title="Mean Absolute Percentage Error across all 27 published human PK studies.">?</span>
+            </span>
             <div class="kpi-value-row">
               <span class="kpi-value mono" id="valMape">—</span>
               <span class="kpi-sub mono" id="valOfatMape"></span>
             </div>
           </div>
           <div class="kpi-cell">
-            <span class="kpi-label">Data Audit</span>
+            <span class="kpi-label">
+              Data Integrity Audit
+              <span class="info-dot" tabindex="0" title="Automated structural checks on peg.db (fm sums = 1.0, activity bounds, referential integrity). Separate from clinical accuracy.">?</span>
+            </span>
             <div class="kpi-value-row">
-              <span class="badge" id="valAuditBadge">PASS</span>
+              <span class="badge" id="valAuditBadge">PENDING</span>
             </div>
           </div>
+        </div>
+
+        <!-- Expandable Data Integrity Audit Panel -->
+        <div class="panel hidden" id="auditDetailsPanel">
+          <div class="panel-head">
+            <h2>Data Integrity Audit &amp; Provenance</h2>
+            <span class="muted mono" id="auditVersionTag"></span>
+          </div>
+          <div class="audit-grid" id="auditDetailsBody"></div>
         </div>
 
         <div class="val-grid">
@@ -359,6 +419,7 @@
                     <th class="num">Obs</th>
                     <th class="num">PEG</th>
                     <th class="num">OFAT</th>
+                    <th class="num">Err</th>
                     <th>2-Fold</th>
                   </tr>
                 </thead>
@@ -381,6 +442,7 @@
       </div>
       <div class="modal-body">
         <p class="muted">Optional. Leave disconnected to run on the built-in local SQLite graph engine.</p>
+        <p class="modal-notice">Credentials are sent over HTTPS to the server in memory for this session only and are never written to disk or logged.</p>
         <label class="field">
           <span>URI</span>
           <input type="text" id="neo4jUri" placeholder="neo4j+s://xxxx.databases.neo4j.io" />
@@ -402,11 +464,76 @@
     </div>
   </div>
 
+  <!-- Share Preview Modal -->
+  <div class="modal-backdrop hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="shareModalTitle">Share Scenario Link</h2>
+        <button class="icon-btn" type="button" id="closeShareModal" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted">This URL encodes your selected medications, genotypes, and kidney category directly in the link fragment (<code>#...</code>). Nothing is stored on our server.</p>
+        <p class="modal-notice">Only share with people you trust if this reflects real health information.</p>
+        <pre class="code-box mono" id="sharePreviewUrl"></pre>
+      </div>
+      <div class="modal-foot">
+        <button class="ghost-btn" type="button" id="cancelShareBtn">Cancel</button>
+        <button class="solid-btn" type="button" id="confirmShareCopyBtn">Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Methods, Provenance & Privacy Modal -->
+  <div class="modal-backdrop hidden" id="methodsModal" role="dialog" aria-modal="true" aria-labelledby="methodsModalTitle">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h2 id="methodsModalTitle">Methods, Provenance &amp; Privacy</h2>
+        <button class="icon-btn" type="button" id="closeMethodsModal" aria-label="Close modal">×</button>
+      </div>
+      <div class="modal-body methods-body">
+        <div class="methods-sec">
+          <h3>Intended Use &amp; Limitations</h3>
+          <p>PEG is an educational and pharmacology research prototype for exploring multi-drug, genetic, transporter, and renal clearance bottlenecks. It is <strong>not</strong> a clinical decision support device or medical advice. A <code>NO BOTTLENECK</code> result means no modeled pathway blockage was found — it does <strong>not</strong> establish clinical safety. PEG does not adjust for dose, age, weight, hepatic cirrhosis (Child-Pugh), UGT/non-CYP glucuronidation nuances, or unmodeled interactions.</p>
+        </div>
+        <div class="methods-sec">
+          <h3>Clearance Model</h3>
+          <p class="mono formula-box">CL_net = Σ(fm_i × gene_activity_i / inhibit_i × induce_i)  →  Exposure = (1 / CL_net) × Fg_ratio × transporter_mult</p>
+          <p>All active perpetrators, CPIC genotype activity scores, gut-wall first-pass (<code>Fg</code>), FDA transporter inhibitions, and renal function (<code>eGFR</code>) are evaluated simultaneously. Single-factor <code>OFAT</code> shows what a pairwise checker would predict using only the worst individual factor.</p>
+        </div>
+        <div class="methods-sec">
+          <h3>Source Hierarchy (Not Interchangeable)</h3>
+          <ul class="methods-list">
+            <li><strong>U.S. FDA Clinical CYP &amp; Transporter Tables:</strong> Authoritative drug-interaction classification of substrates, inhibitors, inducers, and transporters.</li>
+            <li><strong>CPIC API:</strong> Pharmacogenomic diplotype-to-activity-score translation designed to interpret <em>existing</em> genetic results (not to recommend whether to order testing).</li>
+            <li><strong>NIH DailyMed SPL:</strong> Manufacturer-submitted drug labels linked for reference; NLM does not independently re-review every submitted SPL update.</li>
+            <li><strong>PubMed E-utilities:</strong> 27 retrospective published human PK studies used for benchmarking against observed AUC ratios — not prospective clinical trial validation.</li>
+          </ul>
+        </div>
+        <div class="methods-sec">
+          <h3>Privacy &amp; Data Handling</h3>
+          <ul class="methods-list">
+            <li><strong>Zero storage / zero tracking:</strong> Selected drugs, genotypes, and kidney category are sent to <code>/api/analyze</code> solely to compute the response in memory. Inputs are not stored in a database, logged to disk, or sent to third-party analytics.</li>
+            <li><strong>Share links:</strong> Scenario links encode inputs client-side in the URL hash (<code>#drugs=...</code>); nothing is saved server-side.</li>
+            <li><strong>Optional Neo4j:</strong> If you connect Neo4j AuraDB, credentials remain in server RAM for the active session only and are never written to disk.</li>
+          </ul>
+        </div>
+        <div class="methods-sec">
+          <h3>Version &amp; Dataset Provenance</h3>
+          <div id="methodsProvenance" class="mono muted"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="solid-btn" type="button" id="closeMethodsFooterBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Minimal Footer -->
   <footer class="footer">
-    <span>PEG · Educational &amp; research tool only — not medical advice</span>
+    <span>PEG · Research &amp; educational prototype only — not medical advice</span>
     <div class="footer-right">
       <span class="mono" id="footerAudit">271 FDA/CPIC drugs · 33 CPIC diplotypes · 125 transporter edges · 27 PubMed studies</span>
+      <button class="link-btn mono" type="button" id="openMethodsBtn">Methods &amp; Privacy</button>
       <button class="link-btn mono footer-db-btn" type="button" id="neo4jStatusBtn" title="Configure optional Neo4j AuraDB connection">
         <span class="status-dot" id="neo4jDot" aria-hidden="true"></span>
         <span id="neo4jLabel">Graph DB</span>

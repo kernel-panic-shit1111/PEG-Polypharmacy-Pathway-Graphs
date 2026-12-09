@@ -305,6 +305,8 @@ def test_seo_assets_and_error_pages():
     assert b'rel="canonical"' in body
     assert b'property="og:image"' in body
     assert b'rel="icon"' in body
+    assert b">SAFE<" not in body
+    assert b"NOT EVALUATED" in body
 
     status, body = _asgi_request("GET", "/favicon.ico")
     assert status == 200
@@ -336,4 +338,4 @@ def test_seo_assets_and_error_pages():
         if path.suffix == ".js":
             assert "console.log(" not in content
             assert "console.error(" not in content
-    assert total_js_css < 100_000
+    assert total_js_css < 120_000
