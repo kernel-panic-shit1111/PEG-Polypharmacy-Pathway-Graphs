@@ -52,7 +52,7 @@
     <nav class="tabs" role="tablist" aria-label="Workspace views">
       <button class="tab active" type="button" data-view="analyze" role="tab" aria-selected="true">Analyze</button>
       <button class="tab" type="button" data-view="graph" role="tab" aria-selected="false">Graph</button>
-      <button class="tab" type="button" data-view="validation" role="tab" aria-selected="false">Validation</button>
+      <button class="tab" type="button" data-view="validation" role="tab" aria-selected="false">Benchmark</button>
     </nav>
 
     <div class="topbar-right">
@@ -225,12 +225,13 @@
             </div>
           </div>
 
-          <!-- Counterfactual Swaps -->
+          <!-- Counterfactual Alternatives -->
           <div class="panel hidden" id="swapsPanel">
             <div class="panel-head">
-              <h2>Suggested Swaps</h2>
+              <h2>Hypothetical Class Alternatives</h2>
               <span class="muted mono" id="swapsCount"></span>
             </div>
+            <div class="swap-disclaimer">Modeled same-ATC-class pathway comparisons for research exploration — not prescribing advice.</div>
             <div class="swap-list" id="swapList"></div>
           </div>
 
@@ -437,29 +438,36 @@
   <div class="modal-backdrop hidden" id="neo4jModal" role="dialog" aria-modal="true" aria-labelledby="neo4jModalTitle">
     <div class="modal">
       <div class="modal-head">
-        <h2 id="neo4jModalTitle">Neo4j Connection</h2>
+        <h2 id="neo4jModalTitle">Graph Database Backend</h2>
         <button class="icon-btn" type="button" id="closeNeo4jModal" aria-label="Close modal">×</button>
       </div>
       <div class="modal-body">
-        <p class="muted">Optional. Leave disconnected to run on the built-in local SQLite graph engine.</p>
-        <p class="modal-notice">Credentials are sent over HTTPS to the server in memory for this session only and are never written to disk or logged.</p>
-        <label class="field">
-          <span>URI</span>
-          <input type="text" id="neo4jUri" placeholder="neo4j+s://xxxx.databases.neo4j.io" />
-        </label>
-        <label class="field">
-          <span>User</span>
-          <input type="text" id="neo4jUser" value="neo4j" />
-        </label>
-        <label class="field">
-          <span>Password</span>
-          <input type="password" id="neo4jPassword" placeholder="••••••••" />
-        </label>
+        <p class="muted" id="neo4jStatusDesc">Running on the built-in local SQLite graph engine (<code>data/peg.db</code>).</p>
+        <p class="modal-notice" id="neo4jLockedNotice">Runtime database reconfiguration is disabled on public deployments for security. Self-hosted instances can connect Neo4j AuraDB via server environment variables (<code>NEO4J_URI</code>, <code>NEO4J_USER</code>, <code>NEO4J_PASSWORD</code>).</p>
+        <div id="neo4jAdminForm" class="hidden">
+          <label class="field">
+            <span>Admin Token</span>
+            <input type="password" id="neo4jAdminToken" placeholder="PEG_ADMIN_TOKEN" />
+          </label>
+          <label class="field">
+            <span>URI (neo4j+s://)</span>
+            <input type="text" id="neo4jUri" placeholder="neo4j+s://xxxx.databases.neo4j.io" />
+          </label>
+          <label class="field">
+            <span>User</span>
+            <input type="text" id="neo4jUser" value="neo4j" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input type="password" id="neo4jPassword" placeholder="••••••••" />
+          </label>
+        </div>
         <p class="modal-msg mono hidden" id="neo4jMsg"></p>
       </div>
       <div class="modal-foot">
-        <button class="ghost-btn" type="button" id="disconnectNeo4jBtn">Use Local</button>
-        <button class="solid-btn" type="button" id="connectNeo4jBtn">Connect</button>
+        <button class="ghost-btn hidden" type="button" id="disconnectNeo4jBtn">Use Local</button>
+        <button class="solid-btn hidden" type="button" id="connectNeo4jBtn">Connect</button>
+        <button class="solid-btn" type="button" id="closeNeo4jFooterBtn">Close</button>
       </div>
     </div>
   </div>

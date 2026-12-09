@@ -87,7 +87,7 @@ curl -s -X POST https://peg-2rua.onrender.com/api/analyze \
 
 ---
 
-## Data & Clinical Validation
+## Data & Retrospective Literature Benchmark
 
 Nothing is hardcoded in the UI. `data/peg.db` is built reproducibly by `ingest.py` from 4 official public APIs, with raw snapshots stored in `data/raw/`:
 
@@ -95,10 +95,11 @@ Nothing is hardcoded in the UI. `data/peg.db` is built reproducibly by `ingest.p
 | :--- | :--- | :--- |
 | **Drugs & Interactions** | U.S. FDA Clinical CYP & Transporter Tables | **271 drugs** (82 FDA-label `fm`, 82 FDA substrates, 107 perpetrators/transporters), **114** inhibitions, **53** inductions, **125** transporter edges, **98** brand names |
 | **Pharmacogenomics** | CPIC REST API (`api.cpicpgx.org/v1`) | **33** CYP diplotypes (`CYP2B6`, `CYP2C19`, `CYP2C9`, `CYP2D6`, `CYP3A5`) + ATC/RxNorm/ClinPGx IDs |
-| **FDA Prescribing Labels** | NIH DailyMed SPL API | **96** live `DailyMed Label ↗` links |
-| **Human PK Benchmark** | NCBI PubMed E-utilities | **27** clinical human PK studies with verified PMIDs |
+| **FDA Prescribing Labels** | NIH DailyMed SPL API | **96** live `DailyMed Label ↗` links *(manufacturer-submitted SPL)* |
+| **Literature Benchmark** | NCBI PubMed E-utilities | **27** curated retrospective published human PK studies with verified PMIDs |
 
-**Benchmark vs. One-Factor-At-A-Time (OFAT) baseline (27 PubMed studies):**
+**Retrospective benchmark vs. One-Factor-At-A-Time (OFAT) baseline (27 curated PubMed studies):**
+> *Measures agreement with the included retrospective literature cases only; does not establish prospective clinical performance or real-world clinical validation.*
 - **Within 2-fold (`0.5× – 2.0×`):** `85.2%` (`23/27`)
 - **Compound Drug + Gene error (MAPE):** **`35.5%`** vs. `45.2%` OFAT
 - **Overall error (MAPE):** **`38.8%`** vs. `39.8%` OFAT
@@ -151,7 +152,7 @@ docker build -t peg . && docker run -p 7860:7860 peg
 ```bash
 python3 ingest.py                 # Re-fetch CPIC, FDA, DailyMed & PubMed -> data/peg.db
 python3 seed.py --export-cypher   # Regenerate seed.cypher
-python3 -m pytest -v              # Run all 19 unit, clinical, SEO, and API tests
+python3 -m pytest -v              # Run all 26 unit, clinical, security, SEO, and API tests
 ```
 
 For live Neo4j AuraDB traversal, set `NEO4J_URI`, `NEO4J_USER`, and `NEO4J_PASSWORD` (see `.env.example`) or connect directly via the **Graph DB** link in the footer.
@@ -168,6 +169,6 @@ For live Neo4j AuraDB traversal, set `NEO4J_URI`, `NEO4J_USER`, and `NEO4J_PASSW
 - `benchmark.py` — 27-study clinical PK validation runner vs. OFAT
 - `server.py` — Starlette + Uvicorn server (rate limiting, security headers, SEO, custom 404)
 - `web/` — Zero-framework vanilla frontend (~90 KB total JS + CSS, 0 third-party bundles)
-- `test_model.py` — 19 automated pytest checks
+- `test_model.py` & `test_security.py` — 26 automated pharmacology, security, auth, SSRF, and input-validation tests
 
 </details>

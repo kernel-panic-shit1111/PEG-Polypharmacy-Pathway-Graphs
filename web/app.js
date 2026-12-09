@@ -27,7 +27,7 @@ const state = {
 const VIEW_TITLES = {
   analyze: "PEG — Polypharmacy Pathway Graph",
   graph: "Interaction Graph — PEG",
-  validation: "Clinical Validation — PEG",
+  validation: "Literature Benchmark — PEG",
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -446,7 +446,8 @@ async function runAnalysis() {
         genotypes: state.genotypes,
         kidney_function: state.kidneyFunction,
         include_other: state.includeOther,
-        include_swaps: state.includeSwaps || state.activeView === "graph",
+        include_swaps: true,
+        show_swaps_in_graph: state.includeSwaps || state.activeView === "graph",
       }),
     });
 
@@ -1106,9 +1107,25 @@ function showUndoToast(text) {
 }
 
 /* ---------- NEO4J MODAL ---------- */
-function updateNeo4jBadge(connected) {
+function updateNeo4jBadge(connected, runtimeConfigEnabled = false) {
   $("#neo4jDot").classList.toggle("connected", connected);
   $("#neo4jLabel").textContent = connected ? "Neo4j Live" : "Graph DB";
+  const form = $("#neo4jAdminForm");
+  const locked = $("#neo4jLockedNotice");
+  const discBtn = $("#disconnectNeo4jBtn");
+  const connBtn = $("#connectNeo4jBtn");
+  const desc = $("#neo4jStatusDesc");
+  if (desc) {
+    desc.textContent = connected
+      ? "Connected to a server-configured Neo4j AuraDB instance."
+      : "Running on the built-in local SQLite graph engine (data/peg.db).";
+  }
+  if (form && locked && discBtn && connBtn) {
+    form.classList.toggle("hidden", !runtimeConfigEnabled);
+    locked.classList.toggle("hidden", runtimeConfigEnabled);
+    discBtn.classList.toggle("hidden", !runtimeConfigEnabled);
+    connBtn.classList.toggle("hidden", !runtimeConfigEnabled);
+  }
 }
 
 function initNeo4jModal() {
@@ -1121,6 +1138,7 @@ function initNeo4jModal() {
   });
 
   $("#closeNeo4jModal").addEventListener("click", () => modal.classList.add("hidden"));
+  $("#closeNeo4jFooterBtn").addEventListener("click", () => modal.classList.add("hidden"));
   modal.addEventListener("click", (e) => {
     if (e.target === modal) modal.classList.add("hidden");
   });
@@ -1136,9 +1154,14 @@ function initNeo4jModal() {
   $("#connectNeo4jBtn").addEventListener("click", async () => {
     msg.classList.remove("hidden");
     msg.textContent = "Connecting...";
+    const token = ($("#neo4jAdminToken")?.value || "").trim();
     try {
       const res = await fetchJSON("/api/neo4j/connect", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           action: "connect",
           uri: $("#neo4jUri").value,
@@ -1146,11 +1169,11 @@ function initNeo4jModal() {
           password: $("#neo4jPassword").value,
         }),
       });
-      updateNeo4jBadge(res.connected);
+      updateNeo4jBadge(res.connected, true);
       msg.textContent = res.message;
       runAnalysis();
     } catch (err) {
-      updateNeo4jBadge(false);
+      updateNeo4jBadge(false, true);
       msg.textContent = err.message;
     }
   });
@@ -1158,12 +1181,17 @@ function initNeo4jModal() {
   $("#disconnectNeo4jBtn").addEventListener("click", async () => {
     msg.classList.remove("hidden");
     msg.textContent = "Switching to local SQLite graph...";
+    const token = ($("#neo4jAdminToken")?.value || "").trim();
     try {
       const res = await fetchJSON("/api/neo4j/connect", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ action: "disconnect" }),
       });
-      updateNeo4jBadge(false);
+      updateNeo4jBadge(false, true);
       msg.textContent = res.message;
       runAnalysis();
     } catch (err) {
@@ -1366,7 +1394,7 @@ async function init() {
       return;
     }
 
-    updateNeo4jBadge(state.metadata.neo4j.connected);
+    updateNeo4jBadge(state.metadata.neo4j.connected, Boolean(state.metadata.neo4j.runtime_config_enabled));
 
     const counts = state.metadata.audit.status_counts;
     $("#footerAudit").textContent = `${counts.drugs_total} FDA/CPIC drugs · ${counts.genotypes_cpic} CPIC diplotypes · ${counts.transporter_edges_fda} transporter edges · ${counts.validation_pubmed} PubMed studies`;

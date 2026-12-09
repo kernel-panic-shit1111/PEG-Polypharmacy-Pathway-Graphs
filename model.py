@@ -63,6 +63,7 @@ PD_CLASS_LABELS: Dict[str, str] = {
 
 
 class RiskLevel(str, Enum):
+    NOT_EVALUATED = "not_evaluated"
     GREEN = "green"
     AMBER = "amber"
     RED = "red"
@@ -199,8 +200,8 @@ class RegimenAssessment:
     drugs: List[str]
     genotypes: Dict[str, float]
     results: List[DrugExposureResult]
-    max_exposure_fold: float
-    min_exposure_fold: float
+    max_exposure_fold: Optional[float]
+    min_exposure_fold: Optional[float]
     highest_risk: RiskLevel
     shared_bottlenecks: List[str]
     explanation_narrative: str
@@ -213,8 +214,8 @@ class RegimenAssessment:
             "drugs": self.drugs,
             "genotypes": self.genotypes,
             "kidney_function": self.kidney_function,
-            "max_exposure_fold": round(self.max_exposure_fold, 2),
-            "min_exposure_fold": round(self.min_exposure_fold, 2),
+            "max_exposure_fold": round(self.max_exposure_fold, 2) if self.max_exposure_fold is not None else None,
+            "min_exposure_fold": round(self.min_exposure_fold, 2) if self.min_exposure_fold is not None else None,
             "highest_risk": self.highest_risk.value,
             "shared_bottlenecks": self.shared_bottlenecks,
             "explanation_narrative": self.explanation_narrative,
@@ -468,7 +469,10 @@ class CYPherModel:
         gut_enzyme = str(drug_meta.get("gut_enzyme") or "") if drug_meta else ""
         renal_fraction = float(drug_meta.get("renal_fraction", 0.0) or 0.0) if drug_meta else 0.0
 
-        kidney_scale = KIDNEY_FACTORS.get(kidney_function.lower(), 1.0)
+        kf_key = kidney_function.lower()
+        if kf_key not in KIDNEY_FACTORS:
+            raise ValueError(f"Unsupported kidney_function: {kidney_function!r}")
+        kidney_scale = KIDNEY_FACTORS[kf_key]
 
         metabolism_rows = self.get_metabolism(victim_drug)
         if not metabolism_rows:
@@ -630,22 +634,41 @@ class CYPherModel:
         patient_genotypes: Dict[str, float],
         kidney_function: str = "normal",
     ) -> RegimenAssessment:
+        kf_key = kidney_function.lower()
+        if kf_key not in KIDNEY_FACTORS:
+            raise ValueError(f"Unsupported kidney_function: {kidney_function!r}")
+
+        if not drugs:
+            return RegimenAssessment(
+                patient_id=patient_id,
+                drugs=[],
+                genotypes=patient_genotypes,
+                results=[],
+                max_exposure_fold=None,
+                min_exposure_fold=None,
+                highest_risk=RiskLevel.NOT_EVALUATED,
+                shared_bottlenecks=[],
+                explanation_narrative="No medications evaluated.",
+                kidney_function=kf_key,
+                pd_alerts=[],
+            )
+
         results: List[DrugExposureResult] = []
         all_bottlenecks: Set[str] = set()
 
         for drug in drugs:
-            res = self.assess_single_drug(drug, drugs, patient_genotypes, kidney_function=kidney_function)
+            res = self.assess_single_drug(drug, drugs, patient_genotypes, kidney_function=kf_key)
             res.ofat_exposure_fold = self.calculate_ofat_baseline(
-                drug, drugs, patient_genotypes, kidney_function=kidney_function
+                drug, drugs, patient_genotypes, kidney_function=kf_key
             )
             results.append(res)
             all_bottlenecks.update(res.bottleneck_enzymes)
 
-        max_exposure = max((r.exposure_fold for r in results), default=1.0)
-        min_exposure = min((r.exposure_fold for r in results), default=1.0)
+        max_exposure = max(r.exposure_fold for r in results)
+        min_exposure = min(r.exposure_fold for r in results)
 
-        risk_rank = {RiskLevel.GREEN: 0, RiskLevel.AMBER: 1, RiskLevel.RED: 2}
-        highest_risk = max((r.risk_level for r in results), key=lambda x: risk_rank[x], default=RiskLevel.GREEN)
+        risk_rank = {RiskLevel.NOT_EVALUATED: -1, RiskLevel.GREEN: 0, RiskLevel.AMBER: 1, RiskLevel.RED: 2}
+        highest_risk = max((r.risk_level for r in results), key=lambda x: risk_rank[x])
 
         pd_alerts = self.detect_pd_alerts(drugs)
 
@@ -660,7 +683,7 @@ class CYPherModel:
         if all_bottlenecks:
             narrative_parts.append(f"Bottlenecks: {', '.join(sorted(all_bottlenecks))}.")
         if not narrative_parts:
-            narrative_parts.append("All drugs within normal clearance bounds (< 1.25x).")
+            narrative_parts.append("No modeled pathway bottleneck detected (< 1.25x).")
 
         return RegimenAssessment(
             patient_id=patient_id,
@@ -672,7 +695,7 @@ class CYPherModel:
             highest_risk=highest_risk,
             shared_bottlenecks=sorted(list(all_bottlenecks)),
             explanation_narrative=" ".join(narrative_parts),
-            kidney_function=kidney_function,
+            kidney_function=kf_key,
             pd_alerts=pd_alerts,
         )
 
@@ -692,7 +715,7 @@ class CYPherModel:
         return worst.exposure_fold
 
     def _regimen_severity_score(self, assessment: RegimenAssessment) -> Tuple[int, float, float]:
-        risk_rank = {RiskLevel.GREEN: 0, RiskLevel.AMBER: 1, RiskLevel.RED: 2}
+        risk_rank = {RiskLevel.NOT_EVALUATED: -1, RiskLevel.GREEN: 0, RiskLevel.AMBER: 1, RiskLevel.RED: 2}
         devs = [self._drug_deviation(r) for r in assessment.results]
         worst_dev = max(devs, default=1.0)
         avg_dev = sum(devs) / max(len(devs), 1)
@@ -704,6 +727,8 @@ class CYPherModel:
         patient_genotypes: Dict[str, float],
         kidney_function: str = "normal",
     ) -> List[SwapRecommendation]:
+        if not regimen_drugs:
+            return []
         initial_assessment = self.assess_regimen(
             "TEMP", regimen_drugs, patient_genotypes, kidney_function=kidney_function
         )

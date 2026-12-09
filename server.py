@@ -7,11 +7,14 @@ Ready for Replit, Render, Railway, Fly.io, Docker, or local hosting.
 
 from __future__ import annotations
 
+import hmac
+import ipaddress
 import os
 import time
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Any, Deque, Dict, List, Tuple
+from typing import Any, Deque, Dict, List, Optional, Tuple
+from urllib.parse import urlparse
 
 import uvicorn
 from starlette.applications import Starlette
@@ -33,11 +36,25 @@ WEB_DIR = BASE_DIR / "web"
 
 MAX_REGIMEN_DRUGS = 20
 RATE_LIMIT_RPM = int(os.getenv("PEG_RATE_LIMIT_RPM", "180"))
+TRUST_PROXY = os.getenv("PEG_TRUST_PROXY", "1" if os.getenv("RENDER") else "0") == "1"
+ALLOWED_KIDNEY_FUNCTIONS = ("normal", "mild", "moderate", "severe")
 
-# Core engines backed by peg.db (and live Neo4j if configured)
+# Core engines backed by peg.db (and live Neo4j if configured via env)
 graph = CYPherGraph(db_path=DB_PATH)
 model = CYPherModel(db_path=DB_PATH, neo4j_driver=graph.driver if graph.is_connected else None)
 benchmark_runner = BenchmarkRunner(db_path=DB_PATH)
+_benchmark_cache: Optional[Dict[str, Any]] = None
+
+
+def _get_client_ip(request: Request) -> str:
+    """Resolve client IP without trusting spoofable leftmost X-Forwarded-For values."""
+    if TRUST_PROXY:
+        xff = request.headers.get("x-forwarded-for", "")
+        parts = [p.strip() for p in xff.split(",") if p.strip()]
+        if parts:
+            # Behind a single reverse proxy (e.g., Render edge), the proxy appends the real client IP last.
+            return parts[-1]
+    return request.client.host if request.client else "local"
 
 
 class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
@@ -49,11 +66,15 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: Any):
         if request.url.path.startswith("/api/") and request.url.path != "/api/health":
-            client_ip = (
-                request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-                or (request.client.host if request.client else "local")
-            )
+            client_ip = _get_client_ip(request)
             now = time.monotonic()
+
+            # Bound in-memory key table against IP-rotation memory exhaustion
+            if len(self._hits) > 2048:
+                stale = [ip for ip, dq in self._hits.items() if not dq or now - dq[-1] > 60.0]
+                for ip in stale:
+                    del self._hits[ip]
+
             bucket = self._hits[client_ip]
             while bucket and now - bucket[0] > 60.0:
                 bucket.popleft()
@@ -71,23 +92,54 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def _resolve_genotypes(geno_diplotypes: Dict[str, str]) -> Tuple[Dict[str, float], Dict[str, Tuple[str, float]]]:
+def _resolve_genotypes(
+    geno_diplotypes: Dict[str, Any],
+) -> Tuple[Dict[str, float], Dict[str, Tuple[str, float]], Dict[str, str]]:
+    """Strictly validate supplied genotypes; never silently downgrade invalid inputs to *1/*1."""
     activity_map: Dict[str, float] = {}
     raw_map: Dict[str, Tuple[str, float]] = {}
+    invalid: Dict[str, str] = {}
 
+    valid_genes = set(model.get_genes())
     df_g = model.df_genotypes
-    for gene in model.get_genes():
-        diplo = geno_diplotypes.get(gene, "*1/*1")
-        match = df_g[(df_g["gene"] == gene) & (df_g["diplotype"] == diplo)]
-        if not match.empty:
-            act = float(match.iloc[0]["activity_score"])
-        else:
-            diplo = "*1/*1"
-            act = 1.0
-        activity_map[gene] = act
-        raw_map[gene] = (diplo, act)
 
-    return activity_map, raw_map
+    for supplied_gene, supplied_val in geno_diplotypes.items():
+        if supplied_gene not in valid_genes:
+            invalid[str(supplied_gene)] = f"Unknown gene (supported: {', '.join(sorted(valid_genes))})"
+
+    for gene in model.get_genes():
+        if gene not in geno_diplotypes or geno_diplotypes[gene] in (None, ""):
+            activity_map[gene] = 1.0
+            raw_map[gene] = ("*1/*1", 1.0)
+            continue
+
+        diplo = str(geno_diplotypes[gene]).strip()
+        match = df_g[(df_g["gene"] == gene) & (df_g["diplotype"] == diplo)]
+        if match.empty:
+            invalid[gene] = f"Unsupported diplotype '{diplo}'"
+        else:
+            act = float(match.iloc[0]["activity_score"])
+            activity_map[gene] = act
+            raw_map[gene] = (diplo, act)
+
+    return activity_map, raw_map, invalid
+
+
+def _validate_neo4j_uri(uri: str) -> Optional[str]:
+    """Allow only encrypted neo4j+s/bolt+s URIs pointing to non-private hosts."""
+    parsed = urlparse(uri)
+    if parsed.scheme not in ("neo4j+s", "bolt+s"):
+        return "Only encrypted neo4j+s:// or bolt+s:// URIs are permitted."
+    host = (parsed.hostname or "").strip().lower()
+    if not host or host in ("localhost", "localhost.localdomain") or host.endswith(".local"):
+        return "Local or private network targets are not permitted."
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+            return "Private, loopback, or link-local IP addresses are not permitted."
+    except ValueError:
+        pass
+    return None
 
 
 PUBLIC_URL = os.getenv("PEG_PUBLIC_URL", "https://peg-2rua.onrender.com").rstrip("/")
@@ -190,7 +242,7 @@ async def api_metadata(request: Request) -> JSONResponse:
         "neo4j": {
             "connected": graph.is_connected,
             "backend": "neo4j" if graph.is_connected else "sqlite (peg.db)",
-            "uri": graph.uri if graph.is_connected else "",
+            "runtime_config_enabled": bool(os.getenv("PEG_ADMIN_TOKEN", "").strip()),
         },
     })
 
@@ -221,20 +273,54 @@ async def api_analyze(request: Request) -> JSONResponse:
         else:
             unrecognized.append(str(d).strip())
 
-    geno_input = payload.get("genotypes") or {}
-    kidney_function = str(payload.get("kidney_function") or "normal").lower()
-    if kidney_function not in ("normal", "mild", "moderate", "severe"):
-        kidney_function = "normal"
-    include_other = bool(payload.get("include_other", False))
-    include_swaps = bool(payload.get("include_swaps", False))
+    if not drugs:
+        return JSONResponse(
+            {
+                "error": "At least one recognized medication is required for analysis.",
+                "unrecognized_drugs": unrecognized,
+            },
+            status_code=400,
+        )
 
-    activity_map, raw_geno_map = _resolve_genotypes(geno_input)
+    geno_input = payload.get("genotypes")
+    if geno_input is None:
+        geno_input = {}
+    if not isinstance(geno_input, dict):
+        return JSONResponse({"error": "'genotypes' must be an object mapping gene to diplotype."}, status_code=400)
+
+    raw_kidney = payload.get("kidney_function", "normal")
+    kidney_function = str(raw_kidney).strip().lower() if raw_kidney is not None else "normal"
+    if kidney_function not in ALLOWED_KIDNEY_FUNCTIONS:
+        return JSONResponse(
+            {
+                "error": f"Unsupported kidney_function '{raw_kidney}'. Allowed: {', '.join(ALLOWED_KIDNEY_FUNCTIONS)}.",
+                "invalid_kidney_function": str(raw_kidney),
+            },
+            status_code=400,
+        )
+
+    activity_map, raw_geno_map, invalid_genos = _resolve_genotypes(geno_input)
+    if invalid_genos:
+        return JSONResponse(
+            {
+                "error": "Unsupported genotype input.",
+                "invalid_genotypes": invalid_genos,
+            },
+            status_code=400,
+        )
+
+    include_other = bool(payload.get("include_other", False))
+    include_swaps = bool(payload.get("include_swaps", True))
+    show_swaps_in_graph = bool(payload.get("show_swaps_in_graph", include_swaps))
 
     assessment = model.assess_regimen(patient_id, drugs, activity_map, kidney_function=kidney_function)
     assessment_dict = assessment.to_dict()
 
-    swaps = model.find_counterfactual_swaps(drugs, activity_map, kidney_function=kidney_function)
-    swaps_list = [s.to_dict() for s in swaps]
+    if include_swaps:
+        swaps = model.find_counterfactual_swaps(drugs, activity_map, kidney_function=kidney_function)
+        swaps_list = [s.to_dict() for s in swaps]
+    else:
+        swaps_list = []
 
     graph_payload = graph.build_subgraph_payload(
         patient_id=patient_id,
@@ -242,7 +328,7 @@ async def api_analyze(request: Request) -> JSONResponse:
         genotypes=raw_geno_map,
         assessment_dict=assessment_dict,
         include_other=include_other,
-        include_swaps=include_swaps,
+        include_swaps=include_swaps and show_swaps_in_graph,
         swaps=swaps_list,
     )
 
@@ -255,11 +341,29 @@ async def api_analyze(request: Request) -> JSONResponse:
 
 
 async def api_benchmark(request: Request) -> JSONResponse:
-    summary = benchmark_runner.run_all()
-    return JSONResponse(summary.to_dict())
+    global _benchmark_cache
+    if _benchmark_cache is None:
+        _benchmark_cache = benchmark_runner.run_all().to_dict()
+    return JSONResponse(_benchmark_cache)
 
 
 async def api_neo4j_connect(request: Request) -> JSONResponse:
+    admin_token = os.getenv("PEG_ADMIN_TOKEN", "").strip()
+    if not admin_token:
+        return JSONResponse(
+            {
+                "connected": graph.is_connected,
+                "backend": "neo4j" if graph.is_connected else "sqlite (peg.db)",
+                "error": "Runtime database reconfiguration is disabled on public deployments. Configure NEO4J_URI and NEO4J_PASSWORD via server environment variables.",
+            },
+            status_code=403,
+        )
+
+    auth_header = request.headers.get("authorization", "")
+    supplied_token = auth_header[7:].strip() if auth_header.startswith("Bearer ") else ""
+    if not supplied_token or not hmac.compare_digest(supplied_token, admin_token):
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
     try:
         payload = await request.json()
     except Exception:
@@ -277,6 +381,10 @@ async def api_neo4j_connect(request: Request) -> JSONResponse:
 
     if not uri or not password:
         return JSONResponse({"connected": False, "backend": "sqlite (peg.db)", "message": "URI and password required."}, status_code=400)
+
+    uri_err = _validate_neo4j_uri(uri)
+    if uri_err:
+        return JSONResponse({"connected": False, "backend": "sqlite (peg.db)", "message": uri_err}, status_code=400)
 
     ok, msg = graph.connect_neo4j(uri, user, password)
     if ok:
@@ -308,13 +416,20 @@ routes = [
 WEB_DIR.mkdir(exist_ok=True)
 routes.append(Mount("/static", app=StaticFiles(directory=str(WEB_DIR)), name="static"))
 
+_raw_cors = os.getenv("PEG_CORS_ORIGINS", "")
+ALLOWED_ORIGINS = (
+    [o.strip() for o in _raw_cors.split(",") if o.strip()]
+    if _raw_cors.strip()
+    else [PUBLIC_URL, "http://127.0.0.1:8000", "http://localhost:8000"]
+)
+
 app = Starlette(debug=False, routes=routes, exception_handlers={404: not_found_handler})
 app.add_middleware(SecurityAndRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 

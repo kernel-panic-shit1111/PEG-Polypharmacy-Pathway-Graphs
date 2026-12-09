@@ -104,7 +104,7 @@ class CYPherGraph:
         self.close()
         self.uri = uri
         self.user = user
-        self.password = password
+        self.password = ""
 
         try:
             self.driver = GraphDatabase.driver(uri, auth=(user, password))
@@ -113,10 +113,10 @@ class CYPherGraph:
             self.is_connected = True
             self.last_error = None
             return True, "Connected to Neo4j"
-        except Exception as exc:
+        except Exception:
             self.is_connected = False
             self.driver = None
-            self.last_error = str(exc)
+            self.last_error = "Unable to connect to Neo4j. Verify URI and credentials."
             return False, self.last_error
 
     def _build_in_memory_graph(self) -> None:

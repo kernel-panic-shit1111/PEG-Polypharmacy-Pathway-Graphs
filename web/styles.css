@@ -996,6 +996,20 @@ button {
   background: var(--bg);
 }
 
+.swap-disclaimer {
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+#neo4jAdminForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* ---------- SWAPS ---------- */
 .swap-list {
   display: flex;
