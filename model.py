@@ -322,8 +322,25 @@ class CYPherModel:
         for _, r in self.df_pd_risks.iterrows():
             self._pd_map.setdefault(str(r["drug_id"]).lower(), []).append(r.to_dict())
 
+        # O(1) lookup tables for hot per-request paths (avoids pandas overhead under concurrency)
+        self._genes_list: List[str] = sorted(self.df_genotypes["gene"].unique().tolist())
+        self._genotype_lookup: Dict[Tuple[str, str], float] = {
+            (str(r["gene"]), str(r["diplotype"]).strip()): float(r["activity_score"])
+            for _, r in self.df_genotypes.iterrows()
+        }
+        self._atc_class_map: Dict[str, List[Tuple[str, str]]] = {}
+        for _, r in self.df_drugs.iterrows():
+            atc = str(r.get("atc_code") or "")
+            if len(atc) >= 5 and atc != "UNMAPPED":
+                self._atc_class_map.setdefault(atc[:5], []).append(
+                    (str(r["drug_id"]).lower(), str(r["name"]))
+                )
+
     def get_genes(self) -> List[str]:
-        return sorted(self.df_genotypes["gene"].unique().tolist())
+        return list(self._genes_list)
+
+    def lookup_genotype_activity(self, gene: str, diplotype: str) -> Optional[float]:
+        return self._genotype_lookup.get((gene, diplotype))
 
     def get_drug_info(self, drug_id: str) -> Optional[Dict[str, Any]]:
         return self.drugs_dict.get(drug_id.lower())
@@ -750,15 +767,13 @@ class CYPherModel:
                 continue
 
             atc_prefix = atc_code[:5]
-            candidates = self.df_drugs[
-                (self.df_drugs["atc_code"].str.startswith(atc_prefix))
-                & (self.df_drugs["drug_id"].str.lower() != drug.lower())
-                & (~self.df_drugs["drug_id"].str.lower().isin(regimen_set))
+            candidates = [
+                (cid, cname)
+                for cid, cname in self._atc_class_map.get(atc_prefix, [])
+                if cid != drug.lower() and cid not in regimen_set
             ]
 
-            for _, cand_row in candidates.iterrows():
-                cand_id = str(cand_row["drug_id"]).lower()
-                cand_name = str(cand_row["name"])
+            for cand_id, cand_name in candidates:
 
                 trial_regimen = [cand_id if d.lower() == drug.lower() else d for d in regimen_drugs]
                 trial_assessment = self.assess_regimen(

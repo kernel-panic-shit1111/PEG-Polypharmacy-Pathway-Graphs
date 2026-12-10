@@ -18,8 +18,10 @@ from urllib.parse import urlparse
 
 import uvicorn
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.routing import Mount, Route
@@ -35,7 +37,8 @@ DB_PATH = BASE_DIR / "data" / "peg.db"
 WEB_DIR = BASE_DIR / "web"
 
 MAX_REGIMEN_DRUGS = 20
-RATE_LIMIT_RPM = int(os.getenv("PEG_RATE_LIMIT_RPM", "180"))
+MAX_REQUEST_BODY_BYTES = 32_768  # 32 KB cap protects 512 MB containers from body-flood OOM
+RATE_LIMIT_RPM = int(os.getenv("PEG_RATE_LIMIT_RPM", "600"))
 TRUST_PROXY = os.getenv("PEG_TRUST_PROXY", "1" if os.getenv("RENDER") else "0") == "1"
 ALLOWED_KIDNEY_FUNCTIONS = ("normal", "mild", "moderate", "severe")
 
@@ -44,6 +47,15 @@ graph = CYPherGraph(db_path=DB_PATH)
 model = CYPherModel(db_path=DB_PATH, neo4j_driver=graph.driver if graph.is_connected else None)
 benchmark_runner = BenchmarkRunner(db_path=DB_PATH)
 _benchmark_cache: Optional[Dict[str, Any]] = None
+_metadata_cache: Optional[Dict[str, Any]] = None
+_cypher_seed_cache: Optional[str] = None
+
+
+def _invalidate_caches() -> None:
+    global _benchmark_cache, _metadata_cache, _cypher_seed_cache
+    _benchmark_cache = None
+    _metadata_cache = None
+    _cypher_seed_cache = None
 
 
 def _get_client_ip(request: Request) -> str:
@@ -65,7 +77,13 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         self._hits: Dict[str, Deque[float]] = defaultdict(deque)
 
     async def dispatch(self, request: Request, call_next: Any):
-        if request.url.path.startswith("/api/") and request.url.path != "/api/health":
+        path = request.url.path
+        if request.method == "POST" and path.startswith("/api/"):
+            cl = request.headers.get("content-length")
+            if cl and cl.isdigit() and int(cl) > MAX_REQUEST_BODY_BYTES:
+                return JSONResponse({"error": "Request body too large."}, status_code=413)
+
+        if path.startswith("/api/") and path not in ("/api/health", "/api/metadata"):
             client_ip = _get_client_ip(request)
             now = time.monotonic()
 
@@ -89,36 +107,37 @@ class SecurityAndRateLimitMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
+        if path.startswith("/static/") and response.status_code == 200:
+            response.headers.setdefault("Cache-Control", "public, max-age=300")
         return response
 
 
 def _resolve_genotypes(
     geno_diplotypes: Dict[str, Any],
 ) -> Tuple[Dict[str, float], Dict[str, Tuple[str, float]], Dict[str, str]]:
-    """Strictly validate supplied genotypes; never silently downgrade invalid inputs to *1/*1."""
+    """Strictly validate supplied genotypes in O(1); never silently downgrade invalid inputs to *1/*1."""
     activity_map: Dict[str, float] = {}
     raw_map: Dict[str, Tuple[str, float]] = {}
     invalid: Dict[str, str] = {}
 
-    valid_genes = set(model.get_genes())
-    df_g = model.df_genotypes
+    genes = model.get_genes()
+    valid_genes = set(genes)
 
-    for supplied_gene, supplied_val in geno_diplotypes.items():
+    for supplied_gene in geno_diplotypes:
         if supplied_gene not in valid_genes:
-            invalid[str(supplied_gene)] = f"Unknown gene (supported: {', '.join(sorted(valid_genes))})"
+            invalid[str(supplied_gene)] = f"Unknown gene (supported: {', '.join(genes)})"
 
-    for gene in model.get_genes():
+    for gene in genes:
         if gene not in geno_diplotypes or geno_diplotypes[gene] in (None, ""):
             activity_map[gene] = 1.0
             raw_map[gene] = ("*1/*1", 1.0)
             continue
 
         diplo = str(geno_diplotypes[gene]).strip()
-        match = df_g[(df_g["gene"] == gene) & (df_g["diplotype"] == diplo)]
-        if match.empty:
+        act = model.lookup_genotype_activity(gene, diplo)
+        if act is None:
             invalid[gene] = f"Unsupported diplotype '{diplo}'"
         else:
-            act = float(match.iloc[0]["activity_score"])
             activity_map[gene] = act
             raw_map[gene] = (diplo, act)
 
@@ -185,7 +204,7 @@ async def api_health(request: Request) -> JSONResponse:
     })
 
 
-async def api_metadata(request: Request) -> JSONResponse:
+def _build_metadata_payload() -> Dict[str, Any]:
     drugs = []
     for _, r in model.df_drugs.sort_values("name").iterrows():
         drugs.append({
@@ -224,7 +243,7 @@ async def api_metadata(request: Request) -> JSONResponse:
         for _, r in model.df_enzymes.iterrows()
     ]
 
-    return JSONResponse({
+    return {
         "app_version": "1.2.0",
         "model_version": "hepatic-cyp-fg-transporter-renal-v1",
         "drugs": drugs,
@@ -239,19 +258,72 @@ async def api_metadata(request: Request) -> JSONResponse:
         ],
         "presets": model.store.get_presets(),
         "audit": model.run_data_audit(),
+    }
+
+
+async def api_metadata(request: Request) -> JSONResponse:
+    global _metadata_cache
+    if _metadata_cache is None:
+        _metadata_cache = await run_in_threadpool(_build_metadata_payload)
+    payload = {
+        **_metadata_cache,
         "neo4j": {
             "connected": graph.is_connected,
             "backend": "neo4j" if graph.is_connected else "sqlite (peg.db)",
             "runtime_config_enabled": bool(os.getenv("PEG_ADMIN_TOKEN", "").strip()),
         },
-    })
+    }
+    return JSONResponse(payload, headers={"Cache-Control": "public, max-age=60"})
+
+
+def _compute_analysis(
+    patient_id: str,
+    drugs: List[str],
+    activity_map: Dict[str, float],
+    raw_geno_map: Dict[str, Tuple[str, float]],
+    kidney_function: str,
+    include_other: bool,
+    include_swaps: bool,
+    show_swaps_in_graph: bool,
+    unrecognized: List[str],
+) -> Dict[str, Any]:
+    assessment = model.assess_regimen(patient_id, drugs, activity_map, kidney_function=kidney_function)
+    assessment_dict = assessment.to_dict()
+
+    if include_swaps:
+        swaps = model.find_counterfactual_swaps(drugs, activity_map, kidney_function=kidney_function)
+        swaps_list = [s.to_dict() for s in swaps]
+    else:
+        swaps_list = []
+
+    graph_payload = graph.build_subgraph_payload(
+        patient_id=patient_id,
+        drugs=drugs,
+        genotypes=raw_geno_map,
+        assessment_dict=assessment_dict,
+        include_other=include_other,
+        include_swaps=include_swaps and show_swaps_in_graph,
+        swaps=swaps_list,
+    )
+
+    return {
+        "assessment": assessment_dict,
+        "swaps": swaps_list,
+        "graph": graph_payload,
+        "unrecognized_drugs": unrecognized,
+    }
 
 
 async def api_analyze(request: Request) -> JSONResponse:
+    raw_body = await request.body()
+    if len(raw_body) > MAX_REQUEST_BODY_BYTES:
+        return JSONResponse({"error": "Request body too large."}, status_code=413)
     try:
         payload = await request.json()
     except Exception:
         return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+    if not isinstance(payload, dict):
+        return JSONResponse({"error": "JSON body must be an object"}, status_code=400)
 
     patient_id = str(payload.get("patient_id") or "PATIENT_01")[:48]
     raw_drugs = payload.get("drugs") or []
@@ -313,38 +385,26 @@ async def api_analyze(request: Request) -> JSONResponse:
     include_swaps = bool(payload.get("include_swaps", True))
     show_swaps_in_graph = bool(payload.get("show_swaps_in_graph", include_swaps))
 
-    assessment = model.assess_regimen(patient_id, drugs, activity_map, kidney_function=kidney_function)
-    assessment_dict = assessment.to_dict()
-
-    if include_swaps:
-        swaps = model.find_counterfactual_swaps(drugs, activity_map, kidney_function=kidney_function)
-        swaps_list = [s.to_dict() for s in swaps]
-    else:
-        swaps_list = []
-
-    graph_payload = graph.build_subgraph_payload(
-        patient_id=patient_id,
-        drugs=drugs,
-        genotypes=raw_geno_map,
-        assessment_dict=assessment_dict,
-        include_other=include_other,
-        include_swaps=include_swaps and show_swaps_in_graph,
-        swaps=swaps_list,
+    result = await run_in_threadpool(
+        _compute_analysis,
+        patient_id,
+        drugs,
+        activity_map,
+        raw_geno_map,
+        kidney_function,
+        include_other,
+        include_swaps,
+        show_swaps_in_graph,
+        unrecognized,
     )
-
-    return JSONResponse({
-        "assessment": assessment_dict,
-        "swaps": swaps_list,
-        "graph": graph_payload,
-        "unrecognized_drugs": unrecognized,
-    })
+    return JSONResponse(result)
 
 
 async def api_benchmark(request: Request) -> JSONResponse:
     global _benchmark_cache
     if _benchmark_cache is None:
-        _benchmark_cache = benchmark_runner.run_all().to_dict()
-    return JSONResponse(_benchmark_cache)
+        _benchmark_cache = await run_in_threadpool(lambda: benchmark_runner.run_all().to_dict())
+    return JSONResponse(_benchmark_cache, headers={"Cache-Control": "public, max-age=300"})
 
 
 async def api_neo4j_connect(request: Request) -> JSONResponse:
@@ -373,6 +433,7 @@ async def api_neo4j_connect(request: Request) -> JSONResponse:
     if action == "disconnect":
         graph.close()
         model.reload(neo4j_driver=None)
+        _invalidate_caches()
         return JSONResponse({"connected": False, "backend": "sqlite (peg.db)", "message": "Switched to local peg.db."})
 
     uri = str(payload.get("uri") or "").strip()
@@ -389,6 +450,7 @@ async def api_neo4j_connect(request: Request) -> JSONResponse:
     ok, msg = graph.connect_neo4j(uri, user, password)
     if ok:
         model.reload(neo4j_driver=graph.driver)
+        _invalidate_caches()
     return JSONResponse(
         {"connected": ok, "backend": "neo4j" if ok else "sqlite (peg.db)", "message": msg},
         status_code=200 if ok else 400,
@@ -396,8 +458,11 @@ async def api_neo4j_connect(request: Request) -> JSONResponse:
 
 
 async def api_cypher_seed(request: Request) -> PlainTextResponse:
-    stmts = generate_cypher_statements(db_path=DB_PATH)
-    return PlainTextResponse("\n\n".join(stmts) + "\n")
+    global _cypher_seed_cache
+    if _cypher_seed_cache is None:
+        stmts = await run_in_threadpool(generate_cypher_statements, DB_PATH)
+        _cypher_seed_cache = "\n\n".join(stmts) + "\n"
+    return PlainTextResponse(_cypher_seed_cache, headers={"Cache-Control": "public, max-age=300"})
 
 
 routes = [
@@ -424,6 +489,7 @@ ALLOWED_ORIGINS = (
 )
 
 app = Starlette(debug=False, routes=routes, exception_handlers={404: not_found_handler})
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(SecurityAndRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -436,4 +502,11 @@ app.add_middleware(
 if __name__ == "__main__":
     host = os.getenv("HOST", "0.0.0.0")
     port = int(os.getenv("PORT", "8000"))
-    uvicorn.run("server:app", host=host, port=port, reload=False)
+    uvicorn.run(
+        "server:app",
+        host=host,
+        port=port,
+        reload=False,
+        limit_concurrency=200,
+        timeout_keep_alive=15,
+    )

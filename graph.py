@@ -259,10 +259,10 @@ class CYPherGraph:
     def find_shared_bottlenecks(
         self, patient_id: str, drugs: List[str], genotypes: Dict[str, Tuple[str, float]]
     ) -> List[GraphBottleneckResult]:
-        self.write_patient(patient_id, drugs, genotypes)
         bottlenecks: List[GraphBottleneckResult] = []
 
         if self.is_connected and self.driver:
+            self.write_patient(patient_id, drugs, genotypes)
             with self.driver.session() as session:
                 records = session.run(BOTTLENECK_CYPHER_QUERY, patient_id=patient_id).data()
                 for rec in records:
@@ -280,6 +280,8 @@ class CYPherGraph:
                     )
                 return bottlenecks
 
+        # Local SQLite/NetworkX mode is strictly read-only on self.fallback_nx
+        # so concurrent requests never mutate shared graph state or leak patient nodes.
         drug_ids = [d.lower() for d in drugs]
         # Traverse both CYP enzymes AND FDA transporters
         for target_id in self.cyp_enzymes + self.transporter_ids:

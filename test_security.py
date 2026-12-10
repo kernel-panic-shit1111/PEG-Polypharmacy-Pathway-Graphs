@@ -216,3 +216,73 @@ def test_benchmark_endpoint_is_cached(monkeypatch):
     assert s1 == 200 and s2 == 200
     assert b1 == b2
     assert calls["n"] == 1
+
+
+def test_oversized_request_body_rejected_413():
+    huge_payload = {"drugs": ["methadone"], "pad": "x" * 40_000}
+    status, _, _ = _asgi_call("POST", "/api/analyze", huge_payload)
+    assert status == 413
+
+
+def test_100_concurrent_users_isolated_and_zero_graph_leak():
+    nodes_before = server.graph.fallback_nx.number_of_nodes()
+    edges_before = server.graph.fallback_nx.number_of_edges()
+
+    scenarios = [
+        ({"patient_id": "U_A", "drugs": ["methadone", "fluoxetine", "clarithromycin"], "genotypes": {"CYP2B6": "*6/*6"}}, "red", 2.72),
+        ({"patient_id": "U_B", "drugs": ["atenolol"], "kidney_function": "severe"}, "red", 3.48),
+        ({"patient_id": "U_C", "drugs": ["simvastatin", "rifampin"]}, "red", 0.10),
+        ({"patient_id": "U_D", "drugs": ["metformin"]}, "green", 1.00),
+    ]
+
+    async def _one_req(idx: int):
+        body, exp_risk, exp_fold = scenarios[idx % len(scenarios)]
+        req_body = {**body, "patient_id": f"USER_{idx}"}
+        payload = json.dumps(req_body).encode("utf-8")
+        sent = False
+        status_code = 500
+        chunks = []
+
+        async def receive():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": payload, "more_body": False}
+            await asyncio.Event().wait()
+            return {"type": "http.disconnect"}
+
+        async def send(msg):
+            nonlocal status_code
+            if msg["type"] == "http.response.start":
+                status_code = msg["status"]
+            elif msg["type"] == "http.response.body":
+                chunks.append(msg.get("body", b""))
+
+        scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": "/api/analyze",
+            "raw_path": b"/api/analyze",
+            "query_string": b"",
+            "headers": [(b"host", b"testserver"), (b"content-type", b"application/json")],
+            "client": (f"10.0.0.{idx % 200 + 1}", 10000 + idx),
+        }
+        await server.app(scope, receive, send)
+        return status_code, json.loads(b"".join(chunks)), exp_risk, exp_fold
+
+    async def _run_100():
+        return await asyncio.gather(*(_one_req(i) for i in range(100)))
+
+    results = asyncio.run(_run_100())
+    assert len(results) == 100
+    for status, data, exp_risk, exp_fold in results:
+        assert status == 200
+        assert data["assessment"]["highest_risk"] == exp_risk
+        assert abs(data["assessment"]["results"][0]["exposure_fold"] - exp_fold) <= 0.05
+
+    # Shared fallback_nx must remain strictly immutable (zero leaked Patient/Genotype nodes)
+    assert server.graph.fallback_nx.number_of_nodes() == nodes_before
+    assert server.graph.fallback_nx.number_of_edges() == edges_before
